@@ -6,14 +6,8 @@
 # conda-recipe/meta.yaml
 # docs/source/conf.py
 
-v0.14
-added nisar_h5_tif, hc_tc_plot, convert_T, h5_info
-fix dprsic,dprsi global normalization
-fix nisar gcov/gslc c2 matrix elements
-update convert_C
-extend nisar gcov to Sigma0
-add clip, inc, functionalities to nisar_gcov, nisar_gslc
-update nisar_product_info
+v0.15
+
 
 
 [to do]
@@ -21,7 +15,6 @@ windows arm CI --> not yet there
 full-pol <- compact pol 
 rectangular window
 NISAR-ISCE3?
-NISAR incidence angle
 EOS-04
 Fix ALOS-1 reader
 

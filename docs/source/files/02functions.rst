@@ -106,6 +106,7 @@ Analysis functions
     functions/analysis/halpha_cluster_fp
     functions/analysis/htheta_plot_fp
     functions/analysis/htheta_plot_cp
+    functions/analysis/hcthetac_plot_dp
     
 Polarimetric speckle filters
 ----------------------------
