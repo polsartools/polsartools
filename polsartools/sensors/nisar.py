@@ -10,14 +10,9 @@ from polsartools.utils.utils import time_it
 from polsartools.utils.h5_utils import h5_polsar, get_ml_chunk
 from netCDF4 import Dataset
 from polsartools.utils.clip_utils import prepare_clip_window, apply_vector_mask
-
-
-
-
-
+import warnings
 
 #%%
-
 def rslc_meta(inFile):
     band_table = [
         ('/science/LSAR', 'L'),
@@ -483,8 +478,967 @@ def get_geo_info(inFile, azlks, rglks):
             print(f"Error processing HDF5: {e}")
             raise
 
+def get_nisar_incidence_meta(inFile, product_type, freq_band):
+
+    band_path = f'/science/{freq_band}SAR'
+
+    if product_type == 'GSLC':
+        incidence_path = (
+            f'{band_path}/GSLC/metadata/radarGrid/incidenceAngle'
+        )
+
+    elif product_type == 'GCOV':
+        incidence_path = (
+            f'{band_path}/GCOV/metadata/radarGrid/incidenceAngle'
+        )
+
+    else:
+        raise ValueError(
+            f"Unsupported product type: {product_type}"
+        )
+
+    with tables.open_file(inFile, 'r') as h5:
+
+        incidence = h5.get_node(incidence_path)
+
+        print("Incidence angle shape:", incidence.shape)
+
+        return incidence_path
+
+def _process_incidence_chunk(args):
+
+    from scipy.ndimage import map_coordinates
+    import tables
+    import numpy as np
+
+    (
+        inFile,
+        incidence_path,
+        row_start,
+        row_end,
+        xcoords,
+        ycoords,
+        orig_x0,
+        orig_y0,
+        dx,
+        dy,
+        nx,
+        ny,
+        azlks,
+        rglks,
+        flip_y,
+        flip_x
+    ) = args
+
+    # --------------------------------------------------
+    # 1. Determine required source window
+    # --------------------------------------------------
+
+    tx_min = float(np.min(xcoords))
+    tx_max = float(np.max(xcoords))
+
+    ty_min = float(np.min(ycoords))
+    ty_max = float(np.max(ycoords))
+
+    # Source coordinate indices
+    c0 = max(int(np.floor((tx_min - orig_x0) / dx)) - 1, 0)
+    c1 = min(int(np.ceil((tx_max - orig_x0) / dx)) + 2, nx)
+
+    r0 = max(int(np.floor((ty_min - orig_y0) / dy)) - 1, 0)
+    r1 = min(int(np.ceil((ty_max - orig_y0) / dy)) + 2, ny)
+
+    # Ensure minimum dimensions
+    c1 = min(nx, max(c1, c0 + 2))
+    r1 = min(ny, max(r1, r0 + 2))
+
+    # --------------------------------------------------
+    # 2. Map to original HDF5 orientation
+    # --------------------------------------------------
+
+    read_r0 = ny - r1 if flip_y else r0
+    read_r1 = ny - r0 if flip_y else r1
+
+    read_c0 = nx - c1 if flip_x else c0
+    read_c1 = nx - c0 if flip_x else c1
+
+    # --------------------------------------------------
+    # 3. Read only required HDF5 window
+    # --------------------------------------------------
+
+    with tables.open_file(inFile, 'r') as h5:
+
+        node = h5.get_node(incidence_path)
+
+        if len(node.shape) == 3:
+
+            data = node[
+                0,
+                read_r0:read_r1,
+                read_c0:read_c1
+            ]
+
+        else:
+
+            data = node[
+                read_r0:read_r1,
+                read_c0:read_c1
+            ]
+
+        data = np.asarray(data, dtype=np.float32)
+
+    # Restore orientation
+    if flip_y:
+        data = np.flipud(data)
+
+    if flip_x:
+        data = np.fliplr(data)
+
+    # --------------------------------------------------
+    # 4. Calculate fractional source indices
+    # --------------------------------------------------
+
+    x_indices = (
+        (xcoords - orig_x0) / dx - c0
+    ).astype(np.float32)
+
+    y_indices = (
+        (ycoords - orig_y0) / dy - r0
+    ).astype(np.float32)
+
+    # --------------------------------------------------
+    # 5. Bilinear interpolation
+    # --------------------------------------------------
+
+    block = np.empty(
+        (len(ycoords), len(xcoords)),
+        dtype=np.float32
+    )
+
+    # Only one row of interpolation coordinates in memory
+    for i, yi in enumerate(y_indices):
+
+        coordinates = np.empty(
+            (2, len(x_indices)),
+            dtype=np.float32
+        )
+
+        coordinates[0, :] = yi
+        coordinates[1, :] = x_indices
+
+        map_coordinates(
+            data,
+            coordinates,
+            output=block[i],
+            order=1,
+            mode='constant',
+            cval=np.nan,
+            prefilter=False
+        )
+
+    # --------------------------------------------------
+    # 6. Multilooking
+    # --------------------------------------------------
+
+    rows = len(ycoords) // azlks
+    cols = len(xcoords) // rglks
+
+    block = block[
+        :rows * azlks,
+        :cols * rglks
+    ]
+
+    block = block.reshape(
+        rows,
+        azlks,
+        cols,
+        rglks
+    )
+
+    # Float32 accumulation
+    with np.errstate(invalid='ignore'):
+
+        block = np.nanmean(
+            block,
+            axis=(1, 3),
+            dtype=np.float32
+        )
+
+    return row_start, block.astype(np.float32, copy=False)
+
+
+def nisar_incidence_angle(
+    inFile,
+    product_type,
+    freq_band,
+    output_dir,
+    xcoords,
+    ycoords,
+    outshape,
+    projection,
+    start_x,
+    start_y,
+    xres,
+    yres,
+    azlks=1,
+    rglks=1,
+    fmt='tif',
+    clip_window=None,
+    clip_mode='crop',
+    clip=None,
+    progress_callback=None,
+    block_rows=128,
+    block_cols=4096,
+    max_workers=2
+):
+
+    from osgeo import gdal, osr, ogr
+    import numpy as np
+    import tables
+    import os
+
+    gdal.UseExceptions()
+
+    # --------------------------------------------------
+    # 1. Validation
+    # --------------------------------------------------
+
+    product_type = product_type.upper()
+
+    if product_type not in ['GSLC', 'GCOV']:
+        raise ValueError("product_type must be GSLC or GCOV")
+
+    if fmt not in ['tif', 'bin']:
+        raise ValueError("fmt must be tif or bin")
+
+    if clip_mode not in ['crop', 'mask']:
+        raise ValueError("clip_mode must be crop or mask")
+
+    if clip_mode == 'mask' and clip is None:
+        raise ValueError("A vector file is required for mask mode.")
+
+    if block_rows < 1 or block_cols < 1:
+        raise ValueError("block_rows and block_cols must be >= 1")
+
+    os.makedirs(output_dir, exist_ok=True)
+
+    xcoords = np.asarray(xcoords, dtype=np.float32)
+    ycoords = np.asarray(ycoords, dtype=np.float32)
+
+    out_cols, out_rows = map(int, outshape)
+
+    azlks = int(azlks)
+    rglks = int(rglks)
+
+    if azlks < 1 or rglks < 1:
+        raise ValueError("Multilooking factors must be >= 1")
+
+    if len(xcoords) < out_cols * rglks:
+        raise ValueError("Insufficient range coordinates")
+
+    if len(ycoords) < out_rows * azlks:
+        raise ValueError("Insufficient azimuth coordinates")
+
+    if len(xcoords) < 2 or len(ycoords) < 2:
+        raise ValueError("Coordinate arrays must contain at least 2 elements")
+
+    # Both ascending and descending coordinates are supported.
+    dx_target = np.diff(xcoords)
+    dy_target = np.diff(ycoords)
+
+    if not (
+        np.all(dx_target > 0) or
+        np.all(dx_target < 0)
+    ):
+        raise ValueError("xcoords must be strictly monotonic")
+
+    if not (
+        np.all(dy_target > 0) or
+        np.all(dy_target < 0)
+    ):
+        raise ValueError("ycoords must be strictly monotonic")
+
+    print(
+        f"Incidence angle multilooking: "
+        f"{azlks} x {rglks}"
+    )
+
+    # --------------------------------------------------
+    # 2. HDF5 metadata
+    # --------------------------------------------------
+
+    base = f"/science/{freq_band}SAR/{product_type}"
+
+    incidence_path = (
+        f"{base}/metadata/radarGrid/incidenceAngle"
+    )
+
+    with tables.open_file(inFile, 'r') as h5:
+
+        inc_node = h5.get_node(incidence_path)
+
+        if len(inc_node.shape) == 3:
+            ny, nx = inc_node.shape[1:]
+        else:
+            ny, nx = inc_node.shape
+
+        # Look direction
+        lookDirection = None
+
+        look_paths = [
+            f"{base}/metadata/sourceData/lookDirection",
+            f"{base}/metadata/lookDirection"
+        ]
+
+        for path in look_paths:
+
+            try:
+                value = h5.get_node(path).read()
+
+                if isinstance(value, np.ndarray):
+                    value = value.item()
+
+                lookDirection = value
+                break
+
+            except tables.NoSuchNodeError:
+                continue
+
+        # Orbit direction
+        orbit_path = (
+            f"/science/{freq_band}SAR/"
+            "identification/orbitPassDirection"
+        )
+
+        orbitPassDirection = h5.get_node(
+            orbit_path
+        ).read()
+
+    if isinstance(lookDirection, bytes):
+        lookDirection = lookDirection.decode()
+
+    if isinstance(orbitPassDirection, bytes):
+        orbitPassDirection = orbitPassDirection.decode()
+
+    lookDirection = str(lookDirection).strip()
+    orbitPassDirection = str(orbitPassDirection).strip()
+
+    # --------------------------------------------------
+    # 3. Orientation correction
+    # --------------------------------------------------
+
+    # Exactly the same orientation logic as classic method.
+
+    flip_y = False
+    flip_x = False
+
+    if (
+        lookDirection == 'Left'
+        and orbitPassDirection == 'Descending'
+    ):
+        flip_y = True
+
+    elif (
+        lookDirection == 'Left'
+        and orbitPassDirection == 'Ascending'
+    ):
+        flip_x = True
+
+    elif (
+        lookDirection == 'Right'
+        and orbitPassDirection == 'Descending'
+    ):
+        flip_x = True
+        flip_y = True
+
+    print("Look direction:", lookDirection)
+    print("Orbit direction:", orbitPassDirection)
+
+    print("Flip vertical:", flip_y)
+    print("Flip horizontal:", flip_x)
+
+    # --------------------------------------------------
+    # 4. Source interpolation grid
+    # --------------------------------------------------
+
+    # RegularGridInterpolator in the classic implementation
+    # uses ascending source coordinate axes.
+
+    orig_x0 = float(np.min(xcoords))
+    orig_y0 = float(np.min(ycoords))
+
+    dx = (
+        float(np.max(xcoords)) - orig_x0
+    ) / (nx - 1)
+
+    dy = (
+        float(np.max(ycoords)) - orig_y0
+    ) / (ny - 1)
+
+    if dx <= 0 or dy <= 0:
+        raise ValueError("Invalid incidence-angle coordinate spacing")
+
+    # --------------------------------------------------
+    # 5. Output clipping dimensions
+    # --------------------------------------------------
+
+    x_offset = 0
+    y_offset = 0
+
+    x_end = out_cols
+    y_end = out_rows
+
+    if clip_window is not None:
+
+        x0, x1, y0, y1 = map(int, clip_window)
+
+        x_offset = x0 // rglks
+        y_offset = y0 // azlks
+
+        x_end = min(
+            out_cols,
+            int(np.ceil(x1 / rglks))
+        )
+
+        y_end = min(
+            out_rows,
+            int(np.ceil(y1 / azlks))
+        )
+
+    final_cols = x_end - x_offset
+    final_rows = y_end - y_offset
+
+    if final_cols <= 0 or final_rows <= 0:
+        raise ValueError("Clipping window produces empty raster")
+
+    print(
+        f"Output dimensions: {final_cols} x {final_rows}"
+    )
+
+    # --------------------------------------------------
+    # 6. Georeferencing
+    # --------------------------------------------------
+
+    pixel_width = abs(float(xres)) * rglks
+    pixel_height = -abs(float(yres)) * azlks
+
+    geo_x = float(start_x) + x_offset * pixel_width
+    geo_y = float(start_y) + y_offset * pixel_height
+
+    geotransform = (
+        geo_x,
+        pixel_width,
+        0,
+        geo_y,
+        0,
+        pixel_height
+    )
+
+    srs = osr.SpatialReference()
+
+    srs.ImportFromEPSG(int(projection))
+
+    srs.SetAxisMappingStrategy(
+        osr.OAMS_TRADITIONAL_GIS_ORDER
+    )
+
+    target_wkt = srs.ExportToWkt()
+
+    # --------------------------------------------------
+    # 7. Prepare polygon mask
+    # --------------------------------------------------
+
+    mem_ds = None
+    mem_layer = None
+
+    if clip_mode == 'mask' and clip is not None:
+
+        vector_ds = ogr.Open(clip)
+
+        if vector_ds is None:
+            raise ValueError(
+                f"Cannot open vector file: {clip}"
+            )
+
+        layer = vector_ds.GetLayer()
+
+        source_srs = layer.GetSpatialRef()
+
+        if source_srs is None:
+            raise ValueError(
+                "Vector file has no CRS information"
+            )
+
+        source_srs = source_srs.Clone()
+
+        source_srs.SetAxisMappingStrategy(
+            osr.OAMS_TRADITIONAL_GIS_ORDER
+        )
+
+        transform = osr.CoordinateTransformation(
+            source_srs,
+            srs
+        )
+
+        mem_ds = ogr.GetDriverByName(
+            'Memory'
+        ).CreateDataSource('')
+
+        mem_layer = mem_ds.CreateLayer(
+            'mask',
+            srs,
+            ogr.wkbUnknown
+        )
+
+        layer.ResetReading()
+
+        for feature in layer:
+
+            geom = feature.GetGeometryRef()
+
+            if geom is None:
+                continue
+
+            geom = geom.Clone()
+
+            geom.Transform(transform)
+
+            out_feature = ogr.Feature(
+                mem_layer.GetLayerDefn()
+            )
+
+            out_feature.SetGeometry(geom)
+
+            mem_layer.CreateFeature(out_feature)
+
+            out_feature = None
+
+        vector_ds = None
+
+    # --------------------------------------------------
+    # 8. Create output
+    # --------------------------------------------------
+
+    output_path = os.path.join(
+        output_dir,
+        f"incidenceAngle.{fmt}"
+    )
+
+    if fmt == 'tif':
+
+        out_ds = gdal.GetDriverByName(
+            'GTiff'
+        ).Create(
+            output_path,
+            final_cols,
+            final_rows,
+            1,
+            gdal.GDT_Float32,
+            options=[
+                'TILED=YES',
+                'COMPRESS=LZW',
+                'BIGTIFF=IF_SAFER'
+            ]
+        )
+
+        out_ds.SetGeoTransform(geotransform)
+        out_ds.SetProjection(target_wkt)
+
+        out_band = out_ds.GetRasterBand(1)
+
+        out_band.SetNoDataValue(float('nan'))
+
+    else:
+
+        out_ds = None
+
+        out_band = np.memmap(
+            output_path,
+            dtype=np.float32,
+            mode='w+',
+            shape=(final_rows, final_cols)
+        )
+
+    # --------------------------------------------------
+    # 9. Bilinear interpolation helper
+    # --------------------------------------------------
+
+    def interpolate_tile(tx, ty, node):
+
+        # Convert target coordinates into fractional
+        # source-grid indices.
+
+        col_f = (
+            (tx.astype(np.float32) - orig_x0) / dx
+        )
+
+        row_f = (
+            (ty.astype(np.float32) - orig_y0) / dy
+        )
+
+        # Outside source bounds
+        valid_x = (
+            (col_f >= 0) &
+            (col_f <= nx - 1)
+        )
+
+        valid_y = (
+            (row_f >= 0) &
+            (row_f <= ny - 1)
+        )
+
+        if not np.any(valid_x) or not np.any(valid_y):
+
+            return np.full(
+                (len(ty), len(tx)),
+                np.nan,
+                dtype=np.float32
+            )
+
+        # Bilinear neighbour indices
+        c0 = np.floor(col_f).astype(np.int64)
+        r0 = np.floor(row_f).astype(np.int64)
+
+        c0 = np.clip(c0, 0, nx - 2)
+        r0 = np.clip(r0, 0, ny - 2)
+
+        c1 = c0 + 1
+        r1 = r0 + 1
+
+        # Smallest source window needed by this tile
+        sc0 = int(c0.min())
+        sc1 = int(c1.max()) + 1
+
+        sr0 = int(r0.min())
+        sr1 = int(r1.max()) + 1
+
+        # Map corrected coordinates to original HDF5 indices.
+        if flip_y:
+
+            read_r0 = ny - sr1
+            read_r1 = ny - sr0
+
+        else:
+
+            read_r0 = sr0
+            read_r1 = sr1
+
+        if flip_x:
+
+            read_c0 = nx - sc1
+            read_c1 = nx - sc0
+
+        else:
+
+            read_c0 = sc0
+            read_c1 = sc1
+
+        # Read only the required HDF5 region.
+        if len(node.shape) == 3:
+
+            source = node[
+                0,
+                read_r0:read_r1,
+                read_c0:read_c1
+            ]
+
+        else:
+
+            source = node[
+                read_r0:read_r1,
+                read_c0:read_c1
+            ]
+
+        source = np.asarray(
+            source,
+            dtype=np.float32
+        )
+
+        # Restore the classic orientation.
+        if flip_y:
+            source = np.flipud(source)
+
+        if flip_x:
+            source = np.fliplr(source)
+
+        # Convert to local source indices.
+        rr0 = r0 - sr0
+        rr1 = r1 - sr0
+
+        cc0 = c0 - sc0
+        cc1 = c1 - sc0
+
+        # Bilinear interpolation weights.
+        wy = (
+            row_f - r0
+        ).astype(np.float32)
+
+        wx = (
+            col_f - c0
+        ).astype(np.float32)
+
+        # Extract the four neighbouring values.
+        v00 = source[
+            rr0[:, None],
+            cc0[None, :]
+        ]
+
+        v01 = source[
+            rr0[:, None],
+            cc1[None, :]
+        ]
+
+        v10 = source[
+            rr1[:, None],
+            cc0[None, :]
+        ]
+
+        v11 = source[
+            rr1[:, None],
+            cc1[None, :]
+        ]
+
+        wx = wx[None, :]
+        wy = wy[:, None]
+
+        # Bilinear interpolation.
+        with np.errstate(invalid='ignore'):
+
+            top = (
+                v00 * (1.0 - wx) +
+                v01 * wx
+            )
+
+            bottom = (
+                v10 * (1.0 - wx) +
+                v11 * wx
+            )
+
+            result = (
+                top * (1.0 - wy) +
+                bottom * wy
+            )
+
+        # Set out-of-bounds pixels to NaN.
+        result[
+            ~valid_y[:, None] |
+            ~valid_x[None, :]
+        ] = np.nan
+
+        return result.astype(
+            np.float32,
+            copy=False
+        )
+
+    # --------------------------------------------------
+    # 10. Chunked interpolation and multilooking
+    # --------------------------------------------------
+
+    completed_rows = 0
+
+    with tables.open_file(inFile, 'r') as h5:
+
+        node = h5.get_node(incidence_path)
+
+        for row_start in range(
+            0,
+            final_rows,
+            block_rows
+        ):
+
+            row_end = min(
+                row_start + block_rows,
+                final_rows
+            )
+
+            current_rows = row_end - row_start
+
+            global_row = y_offset + row_start
+
+            # Original-resolution source row indices.
+            src_row_start = global_row * azlks
+
+            src_row_end = (
+                src_row_start +
+                current_rows * azlks
+            )
+
+            ty = ycoords[
+                src_row_start:src_row_end
+            ]
+
+            for col_start in range(
+                0,
+                final_cols,
+                block_cols
+            ):
+
+                col_end = min(
+                    col_start + block_cols,
+                    final_cols
+                )
+
+                current_cols = col_end - col_start
+
+                global_col = x_offset + col_start
+
+                src_col_start = global_col * rglks
+
+                src_col_end = (
+                    src_col_start +
+                    current_cols * rglks
+                )
+
+                tx = xcoords[
+                    src_col_start:src_col_end
+                ]
+
+                # --------------------------------------
+                # Interpolation
+                # --------------------------------------
+
+                block_data = interpolate_tile(
+                    tx,
+                    ty,
+                    node
+                )
+
+                # --------------------------------------
+                # Multilooking
+                # --------------------------------------
+
+                block_data = block_data.reshape(
+                    current_rows,
+                    azlks,
+                    current_cols,
+                    rglks
+                )
+
+                with np.errstate(
+                    invalid='ignore'
+                ):
+
+                    block_data = np.nanmean(
+                        block_data,
+                        axis=(1, 3),
+                        dtype=np.float32
+                    )
+
+                block_data = block_data.astype(
+                    np.float32,
+                    copy=False
+                )
+
+                # --------------------------------------
+                # Polygon mask
+                # --------------------------------------
+
+                if mem_layer is not None:
+
+                    tile_gt = (
+                        geo_x + col_start * pixel_width,
+                        pixel_width,
+                        0,
+                        geo_y + row_start * pixel_height,
+                        0,
+                        pixel_height
+                    )
+
+                    mask_ds = gdal.GetDriverByName(
+                        'MEM'
+                    ).Create(
+                        '',
+                        current_cols,
+                        current_rows,
+                        1,
+                        gdal.GDT_Byte
+                    )
+
+                    mask_ds.SetGeoTransform(tile_gt)
+
+                    mask_ds.SetProjection(target_wkt)
+
+                    mask_band = mask_ds.GetRasterBand(1)
+
+                    mask_band.Fill(0)
+
+                    gdal.RasterizeLayer(
+                        mask_ds,
+                        [1],
+                        mem_layer,
+                        burn_values=[1]
+                    )
+
+                    mask = mask_band.ReadAsArray()
+
+                    block_data[mask == 0] = np.nan
+
+                    mask_ds = None
+                    mask_band = None
+                    mask = None
+
+                # --------------------------------------
+                # Write output
+                # --------------------------------------
+
+                if fmt == 'tif':
+
+                    out_band.WriteArray(
+                        block_data,
+                        xoff=col_start,
+                        yoff=row_start
+                    )
+
+                else:
+
+                    out_band[
+                        row_start:row_end,
+                        col_start:col_end
+                    ] = block_data
+
+                del block_data
+
+            completed_rows += current_rows
+
+            if progress_callback is not None:
+
+                progress_callback(
+                    completed_rows / final_rows
+                )
+
+            print(
+                f"Incidence angle: "
+                f"{completed_rows}/{final_rows} rows"
+            )
+
+    # --------------------------------------------------
+    # 11. Finalize
+    # --------------------------------------------------
+
+    if fmt == 'tif':
+
+        out_band.FlushCache()
+
+        out_band = None
+        out_ds = None
+
+    else:
+
+        out_band.flush()
+
+        del out_band
+
+    mem_layer = None
+    mem_ds = None
+
+    print(
+        "Incidence angle saved:",
+        output_path
+    )
+
+    return output_path
+
 @time_it 
-def import_nisar_gslc(inFile, mat='T3', azlks=2, rglks=2, fmt='tif',
+def import_nisar_gslc(inFile, mat='T3', azlks=2, rglks=2, inc=False,fmt='tif',
              cog=False,ovr = [2, 4, 8, 16],comp=False,
              out_dir=None,
              recip=False,
@@ -577,9 +1531,15 @@ def import_nisar_gslc(inFile, mat='T3', azlks=2, rglks=2, fmt='tif',
     # print(projection,start_x,start_y,xres,yres,inshape,outshape)
     # print(min(ycoords),max(ycoords), min(ycoords)+np.abs(yres)*(inshape[1]-1))
     
-    inFolder = os.path.dirname(inFile)   
-    if not inFolder:
-        inFolder = "."
+    inFolder = os.path.dirname(inFile) or "."
+
+    base_name = os.path.basename(inFile).split('.h5')[0]
+
+    if out_dir is None:
+        out_dir = os.path.join(inFolder, base_name)
+
+    os.makedirs(out_dir, exist_ok=True)
+
     
     base_path = f'/science/{freq_band}SAR/GSLC/grids/frequencyA'
     
@@ -596,11 +1556,42 @@ progress_callback=progress_callback)
     elif nchannels==4:
         nisar_fp(mat, inFile, inFolder, base_path, azlks, rglks, recip, max_workers,
         start_x, start_y, xres, yres, projection, fmt, cog, ovr, comp,
-        inshape, outshape, out_dir, progress_callback=progress_callback)
-        
+        inshape, outshape, out_dir, clip_window=clip_window,
+    clip_mode=clip_mode,
+    clip=clip,
+    progress_callback=progress_callback)
+
+    if inc:
+
+        nisar_incidence_angle(
+            inFile=inFile,
+            product_type='GSLC',
+            freq_band=freq_band,
+            output_dir=out_dir,
+            xcoords=xcoords,
+            ycoords=ycoords,
+            outshape=outshape,
+            projection=projection,
+            start_x=start_x,
+            start_y=start_y,
+            xres=xres,
+            yres=yres,
+            azlks=azlks,
+            rglks=rglks,
+            fmt=fmt,
+            clip_window=clip_window,
+            clip_mode=clip_mode,
+            clip=clip,
+            progress_callback=progress_callback,
+            block_rows=64
+        )
+
+
+
+
 
 @time_it  
-def import_nisar_rslc(inFile, mat='T3', azlks=22,rglks=10, 
+def import_nisar_rslc(inFile, mat='T3', azlks=22,rglks=10, #inc=False,
                fmt='tif', cog=False, ovr = [2, 4, 8, 16], comp=False,
               out_dir=None,
               recip=False,
@@ -787,7 +1778,7 @@ def nisar_gcov(matrix_type, inFile, inFolder, base_path, azlks, rglks, max_worke
     )        
     
 @time_it 
-def import_nisar_gcov(inFile, azlks=1, rglks=1, bsc='sigma0',fmt='tif',
+def import_nisar_gcov(inFile, azlks=1, rglks=1, bsc='sigma0',inc=False,fmt='tif',
              cog=False,ovr = [2, 4, 8, 16],comp=False,
              out_dir=None,
             max_workers=None,clip=None,
@@ -889,11 +1880,17 @@ def import_nisar_gcov(inFile, azlks=1, rglks=1, bsc='sigma0',fmt='tif',
 
         print("AOI pixel window:", clip_window)
 
-    inFolder = os.path.dirname(inFile)   
-    if not inFolder:
-        inFolder = "."
-    
+    inFolder = os.path.dirname(inFile) or "."
+
+    base_name = os.path.basename(inFile).split('.h5')[0]
+
+    if out_dir is None:
+        out_dir = os.path.join(inFolder, base_name)
+
+    os.makedirs(out_dir, exist_ok=True)
+
     base_path = f'/science/{freq_band}SAR/GCOV/grids/frequencyA'
+
 
     listOfCovarianceTerms = f"{base_path}/listOfCovarianceTerms"
 
@@ -908,9 +1905,38 @@ def import_nisar_gcov(inFile, azlks=1, rglks=1, bsc='sigma0',fmt='tif',
         mat='C4'
     else:
         raise('Invalid number of channels!!')
+    if out_dir is None:
+        out_dir = os.path.join(inFolder, mat)
+    os.makedirs(out_dir, exist_ok=True)
     nisar_gcov(mat,inFile, inFolder, base_path, azlks, rglks, max_workers,
                 start_x, start_y, xres, yres, projection, fmt, cog, ovr, comp,
                 inshape, outshape, listOfPolarizations, numberofcovarianceTerms, out_dir,rtc_factor_path=rtc_factor_path, clip_window=clip_window,
                 clip_mode=clip_mode,
                 clip=clip,
                 progress_callback=progress_callback)
+    if inc:
+
+
+        nisar_incidence_angle(
+            inFile=inFile,
+            product_type='GCOV',
+            freq_band=freq_band,
+            output_dir=out_dir,
+            xcoords=xcoords,
+            ycoords=ycoords,
+            outshape=outshape,
+            projection=projection,
+            start_x=start_x,
+            start_y=start_y,
+            xres=xres,
+            yres=yres,
+            azlks=azlks,
+            rglks=rglks,
+            fmt=fmt,
+            clip_window=clip_window,
+            clip_mode=clip_mode,
+            clip=clip,
+            progress_callback=progress_callback,
+            block_rows=64
+        )
+
