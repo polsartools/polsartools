@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>polsartools.polsar.cp.m_chi &#8212; PolSARtools 0.12.1 documentation</title>
+    <title>polsartools.polsar.cp.m_chi &#8212; PolSARtools 0.14 documentation</title>
   
   
   
@@ -37,7 +37,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=0790524f97105ba85085" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=0790524f97105ba85085" />
 
-    <script src="../../../../_static/documentation_options.js?v=c5b435e8"></script>
+    <script src="../../../../_static/documentation_options.js?v=506589e9"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/polsartools/polsar/cp/m_chi';</script>
@@ -497,10 +497,15 @@
     <span class="c1"># chi = 0.5 * np.arctan2(s3, np.sqrt(s1**2 + s2**2))</span>
     <span class="n">chi</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">arcsin</span><span class="p">(</span><span class="o">-</span><span class="n">s3</span><span class="o">/</span> <span class="p">(</span><span class="n">m</span><span class="o">*</span><span class="n">s0</span><span class="p">))</span>
 
-    <span class="n">Ps_CP</span><span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">((</span><span class="n">m</span> <span class="o">*</span> <span class="n">s0</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">chi</span><span class="p">)))</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>
-    <span class="n">Pd_CP</span><span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">((</span><span class="n">m</span> <span class="o">*</span> <span class="n">s0</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">chi</span><span class="p">)))</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>
-    <span class="n">Pv_CP</span><span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">s0</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">m</span><span class="p">))</span>   
-    <span class="n">chi</span> <span class="o">=</span> <span class="n">chi</span> <span class="o">*</span> <span class="mi">180</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span>
+    <span class="c1"># Ps_CP= np.sqrt((m * s0 * (1 - np.sin(2 * chi))) / 2)</span>
+    <span class="c1"># Pd_CP= np.sqrt((m * s0 * (1 + np.sin(2 * chi))) / 2)</span>
+    <span class="c1"># Pv_CP= np.sqrt(s0 * (1 - m))   </span>
+
+    <span class="n">Ps_CP</span><span class="o">=</span> <span class="p">((</span><span class="n">m</span> <span class="o">*</span> <span class="n">s0</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">chi</span><span class="p">)))</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="n">Pd_CP</span><span class="o">=</span> <span class="p">((</span><span class="n">m</span> <span class="o">*</span> <span class="n">s0</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">chi</span><span class="p">)))</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="n">Pv_CP</span><span class="o">=</span> <span class="p">(</span><span class="n">s0</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">m</span><span class="p">))</span>   
+
+    <span class="n">chi</span> <span class="o">=</span> <span class="n">chi</span> <span class="o">*</span> <span class="mi">180</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span>
     
     <span class="k">return</span> <span class="n">Ps_CP</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span> <span class="n">Pd_CP</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span> <span class="n">Pv_CP</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span><span class="n">m</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span><span class="n">chi</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span> 
 </pre></div>

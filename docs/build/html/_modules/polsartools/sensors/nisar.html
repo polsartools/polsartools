@@ -366,14 +366,13 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">polsartools.utils.h5_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">h5_polsar</span><span class="p">,</span> <span class="n">get_ml_chunk</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">netCDF4</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">polsartools.utils.clip_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">prepare_clip_window</span><span class="p">,</span> <span class="n">apply_vector_mask</span>
-
-
-
-
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">osgeo</span><span class="w"> </span><span class="kn">import</span> <span class="n">gdal</span><span class="p">,</span> <span class="n">osr</span><span class="p">,</span> <span class="n">ogr</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">tqdm</span><span class="w"> </span><span class="kn">import</span> <span class="n">tqdm</span>
 
 
 <span class="c1">#%%</span>
-
 <span class="k">def</span><span class="w"> </span><span class="nf">rslc_meta</span><span class="p">(</span><span class="n">inFile</span><span class="p">):</span>
     <span class="n">band_table</span> <span class="o">=</span> <span class="p">[</span>
         <span class="p">(</span><span class="s1">&#39;/science/LSAR&#39;</span><span class="p">,</span> <span class="s1">&#39;L&#39;</span><span class="p">),</span>
@@ -839,214 +838,1016 @@
             <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Error processing HDF5: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
             <span class="k">raise</span>
 
-<div class="viewcode-block" id="import_nisar_gslc">
-<a class="viewcode-back" href="../../../files/sensors/nisar.html#polsartools.import_nisar_gslc">[docs]</a>
-<span class="nd">@time_it</span> 
-<span class="k">def</span><span class="w"> </span><span class="nf">import_nisar_gslc</span><span class="p">(</span><span class="n">inFile</span><span class="p">,</span> <span class="n">mat</span><span class="o">=</span><span class="s1">&#39;T3&#39;</span><span class="p">,</span> <span class="n">azlks</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">rglks</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">fmt</span><span class="o">=</span><span class="s1">&#39;tif&#39;</span><span class="p">,</span>
-             <span class="n">cog</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span><span class="n">ovr</span> <span class="o">=</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">16</span><span class="p">],</span><span class="n">comp</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-             <span class="n">out_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-             <span class="n">recip</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-            <span class="n">max_workers</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">clip</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-            <span class="n">clip_crs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-            <span class="n">clip_mode</span><span class="o">=</span><span class="s1">&#39;crop&#39;</span><span class="p">,</span>
-            <span class="n">progress_callback</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Extracts the C2 matrix elements (C11, C22, and C12) from a NISAR GSLC HDF5 file </span>
-<span class="sd">    and saves them into respective binary files.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_nisar_incidence_meta</span><span class="p">(</span><span class="n">inFile</span><span class="p">,</span> <span class="n">product_type</span><span class="p">,</span> <span class="n">freq_band</span><span class="p">):</span>
 
-<span class="sd">    Example:</span>
-<span class="sd">    --------</span>
-<span class="sd">    &gt;&gt;&gt; import_nisar_gslc(&quot;path_to_file.h5&quot;, azlks=30, rglks=15)</span>
-<span class="sd">    This will extract the C2 matrix elements from the dual-pol NISAR GSLC file </span>
-<span class="sd">    and save them in the &#39;C2&#39; folder. or for full-pol &#39;T3&#39;</span>
-<span class="sd">    </span>
-<span class="sd">    Parameters:</span>
-<span class="sd">    -----------</span>
-<span class="sd">    inFile : str</span>
-<span class="sd">        The path to the NISAR GSLC HDF5 file containing the radar data.</span>
+    <span class="n">band_path</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">&#39;/science/</span><span class="si">{</span><span class="n">freq_band</span><span class="si">}</span><span class="s1">SAR&#39;</span>
 
-<span class="sd">    mat : str, optional (default = &#39;C2&#39; for Dual-pol, &#39;T3&#39; for Full-pol)</span>
-<span class="sd">        Type of matrix to extract. Valid options for Full-pol: &#39;S2&#39;,  &#39;C4, &#39;C3&#39;, &#39;T4&#39;, </span>
-<span class="sd">        &#39;T3&#39;, &#39;C2HX&#39;, &#39;C2VX&#39;, &#39;C2HV&#39;,&#39;T2HV&#39;,&#39;M4&#39; and Dual-pol: &#39;Sxy&#39;,&#39;C2&#39;.</span>
+    <span class="k">if</span> <span class="n">product_type</span> <span class="o">==</span> <span class="s1">&#39;GSLC&#39;</span><span class="p">:</span>
+        <span class="n">incidence_path</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">band_path</span><span class="si">}</span><span class="s1">/GSLC/metadata/radarGrid/incidenceAngle&#39;</span>
+        <span class="p">)</span>
 
-<span class="sd">    azlks : int, optional (default=3)</span>
-<span class="sd">        The number of azimuth looks for multi-looking. </span>
+    <span class="k">elif</span> <span class="n">product_type</span> <span class="o">==</span> <span class="s1">&#39;GCOV&#39;</span><span class="p">:</span>
+        <span class="n">incidence_path</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">band_path</span><span class="si">}</span><span class="s1">/GCOV/metadata/radarGrid/incidenceAngle&#39;</span>
+        <span class="p">)</span>
 
-<span class="sd">    rglks : int, optional (default=3)</span>
-<span class="sd">        The number of range looks for multi-looking. </span>
-<span class="sd">    </span>
-<span class="sd">    fmt : {&#39;tif&#39;, &#39;bin&#39;}, optional (default=&#39;tif&#39;)</span>
-<span class="sd">        Output format:</span>
-<span class="sd">        - &#39;tif&#39;: GeoTIFF with georeferencing</span>
-<span class="sd">        - &#39;bin&#39;: Raw binary format</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;Unsupported product type: </span><span class="si">{</span><span class="n">product_type</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="p">)</span>
 
-<span class="sd">    cog : bool, optional (default=False)</span>
-<span class="sd">        If True, outputs will be saved as Cloud Optimized GeoTIFFs with internal tiling and overviews.</span>
+    <span class="k">with</span> <span class="n">tables</span><span class="o">.</span><span class="n">open_file</span><span class="p">(</span><span class="n">inFile</span><span class="p">,</span> <span class="s1">&#39;r&#39;</span><span class="p">)</span> <span class="k">as</span> <span class="n">h5</span><span class="p">:</span>
 
-<span class="sd">    ovr : list of int, optional (default=[2, 4, 8, 16])</span>
-<span class="sd">        Overview levels for COG generation. Ignored if cog=False.</span>
+        <span class="n">incidence</span> <span class="o">=</span> <span class="n">h5</span><span class="o">.</span><span class="n">get_node</span><span class="p">(</span><span class="n">incidence_path</span><span class="p">)</span>
 
-<span class="sd">    comp : bool, optional (default=False)</span>
-<span class="sd">        If True, applies LZW compression to GeoTIFF outputs.</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Incidence angle shape:&quot;</span><span class="p">,</span> <span class="n">incidence</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
 
-<span class="sd">    out_dir : str or None, optional (default=None)</span>
-<span class="sd">        Directory to save output files. If None, a folder named after the matrix type will be created</span>
-<span class="sd">        in the same location as the input file.</span>
-<span class="sd">        </span>
-<span class="sd">    recip : bool, optional (default=False)</span>
-<span class="sd">        If True, scattering matrix reciprocal symmetry is applied, i.e, S_HV = S_VH.</span>
+        <span class="k">return</span> <span class="n">incidence_path</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">nisar_incidence_angle</span><span class="p">(</span>
+    <span class="n">inFile</span><span class="p">,</span>
+    <span class="n">product_type</span><span class="p">,</span>
+    <span class="n">freq_band</span><span class="p">,</span>
+    <span class="n">output_dir</span><span class="p">,</span>
+    <span class="n">xcoords</span><span class="p">,</span>
+    <span class="n">ycoords</span><span class="p">,</span>
+    <span class="n">outshape</span><span class="p">,</span>
+    <span class="n">projection</span><span class="p">,</span>
+    <span class="n">start_x</span><span class="p">,</span>
+    <span class="n">start_y</span><span class="p">,</span>
+    <span class="n">xres</span><span class="p">,</span>
+    <span class="n">yres</span><span class="p">,</span>
+    <span class="n">azlks</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+    <span class="n">rglks</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+    <span class="n">fmt</span><span class="o">=</span><span class="s1">&#39;tif&#39;</span><span class="p">,</span>
+    <span class="n">clip_window</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">clip_mode</span><span class="o">=</span><span class="s1">&#39;crop&#39;</span><span class="p">,</span>
+    <span class="n">clip</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">progress_callback</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">block_rows</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span>
+    <span class="n">block_cols</span><span class="o">=</span><span class="mi">4096</span><span class="p">,</span>
+    <span class="n">max_workers</span><span class="o">=</span><span class="mi">2</span>
+<span class="p">):</span>
 
 
-<span class="sd">    &quot;&quot;&quot;</span>
-        
-    
-    <span class="c1"># freq_band,listOfPolarizations, xres, yres, projection = gslc_meta(inFile)</span>
-    <span class="n">freq_band</span><span class="p">,</span><span class="n">listOfPolarizations</span><span class="p">,</span> <span class="n">xres</span><span class="p">,</span> <span class="n">yres</span><span class="p">,</span> <span class="n">projection</span><span class="p">,</span> <span class="n">numberofcovarianceTerms</span> <span class="o">=</span> <span class="n">get_geo_meta</span><span class="p">(</span><span class="n">inFile</span><span class="p">)</span>
-    <span class="n">nchannels</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">listOfPolarizations</span><span class="p">)</span>
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Detected </span><span class="si">{</span><span class="n">freq_band</span><span class="si">}</span><span class="s2">-band polarization channels: </span><span class="si">{</span><span class="n">listOfPolarizations</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="c1"># --------------------------------------------------</span>
+    <span class="c1"># 1. Validation</span>
+    <span class="c1"># --------------------------------------------------</span>
 
-    <span class="n">inshape</span><span class="p">,</span> <span class="n">outshape</span><span class="p">,</span> <span class="n">start_x</span><span class="p">,</span> <span class="n">start_y</span><span class="p">,</span> <span class="n">xcoords</span><span class="p">,</span><span class="n">ycoords</span> <span class="o">=</span> <span class="n">get_geo_info</span><span class="p">(</span><span class="n">inFile</span><span class="p">,</span> <span class="n">azlks</span><span class="p">,</span> <span class="n">rglks</span><span class="p">)</span>
+    <span class="n">product_type</span> <span class="o">=</span> <span class="n">product_type</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
 
-    <span class="c1"># Prepare clipping window</span>
-    <span class="n">clip_window</span> <span class="o">=</span> <span class="n">prepare_clip_window</span><span class="p">(</span>
-        <span class="n">clip</span><span class="p">,</span>
-        <span class="n">clip_crs</span><span class="p">,</span>
-        <span class="n">projection</span><span class="p">,</span>
-        <span class="n">xcoords</span><span class="p">,</span>
-        <span class="n">ycoords</span><span class="p">,</span>
-        <span class="n">azlks</span><span class="p">,</span>
-        <span class="n">rglks</span>
+    <span class="k">if</span> <span class="n">product_type</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">&#39;GSLC&#39;</span><span class="p">,</span> <span class="s1">&#39;GCOV&#39;</span><span class="p">]:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;product_type must be GSLC or GCOV&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">fmt</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">&#39;tif&#39;</span><span class="p">,</span> <span class="s1">&#39;bin&#39;</span><span class="p">]:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;fmt must be tif or bin&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">clip_mode</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">&#39;crop&#39;</span><span class="p">,</span> <span class="s1">&#39;mask&#39;</span><span class="p">]:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;clip_mode must be crop or mask&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">clip_mode</span> <span class="o">==</span> <span class="s1">&#39;mask&#39;</span> <span class="ow">and</span> <span class="n">clip</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;A vector file is required for mask mode.&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">block_rows</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">block_cols</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;block_rows and block_cols must be &gt;= 1&quot;</span><span class="p">)</span>
+
+    <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">output_dir</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="n">xcoords</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">xcoords</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+    <span class="n">ycoords</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">ycoords</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+
+    <span class="n">out_cols</span><span class="p">,</span> <span class="n">out_rows</span> <span class="o">=</span> <span class="nb">map</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">outshape</span><span class="p">)</span>
+
+    <span class="n">azlks</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">azlks</span><span class="p">)</span>
+    <span class="n">rglks</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">rglks</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">azlks</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">rglks</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Multilooking factors must be &gt;= 1&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">xcoords</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">out_cols</span> <span class="o">*</span> <span class="n">rglks</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Insufficient range coordinates&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">ycoords</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">out_rows</span> <span class="o">*</span> <span class="n">azlks</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Insufficient azimuth coordinates&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">xcoords</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">ycoords</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Coordinate arrays must contain at least 2 elements&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Both ascending and descending coordinates are supported.</span>
+    <span class="n">dx_target</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">xcoords</span><span class="p">)</span>
+    <span class="n">dy_target</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">ycoords</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">dx_target</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">dx_target</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;xcoords must be strictly monotonic&quot;</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">dy_target</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">dy_target</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;ycoords must be strictly monotonic&quot;</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;Incidence angle multilooking: &quot;</span>
+        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">azlks</span><span class="si">}</span><span class="s2"> x </span><span class="si">{</span><span class="n">rglks</span><span class="si">}</span><span class="s2">&quot;</span>
     <span class="p">)</span>
+
+    <span class="c1"># --------------------------------------------------</span>
+    <span class="c1"># 2. HDF5 metadata</span>
+    <span class="c1"># --------------------------------------------------</span>
+
+    <span class="n">base</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;/science/</span><span class="si">{</span><span class="n">freq_band</span><span class="si">}</span><span class="s2">SAR/</span><span class="si">{</span><span class="n">product_type</span><span class="si">}</span><span class="s2">&quot;</span>
+
+    <span class="n">incidence_path</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">base</span><span class="si">}</span><span class="s2">/metadata/radarGrid/incidenceAngle&quot;</span>
+    <span class="p">)</span>
+
+    <span class="k">with</span> <span class="n">tables</span><span class="o">.</span><span class="n">open_file</span><span class="p">(</span><span class="n">inFile</span><span class="p">,</span> <span class="s1">&#39;r&#39;</span><span class="p">)</span> <span class="k">as</span> <span class="n">h5</span><span class="p">:</span>
+
+        <span class="n">inc_node</span> <span class="o">=</span> <span class="n">h5</span><span class="o">.</span><span class="n">get_node</span><span class="p">(</span><span class="n">incidence_path</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">inc_node</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>
+            <span class="n">ny</span><span class="p">,</span> <span class="n">nx</span> <span class="o">=</span> <span class="n">inc_node</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">ny</span><span class="p">,</span> <span class="n">nx</span> <span class="o">=</span> <span class="n">inc_node</span><span class="o">.</span><span class="n">shape</span>
+
+        <span class="c1"># Look direction</span>
+        <span class="n">lookDirection</span> <span class="o">=</span> <span class="kc">None</span>
+
+        <span class="n">look_paths</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">base</span><span class="si">}</span><span class="s2">/metadata/sourceData/lookDirection&quot;</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">base</span><span class="si">}</span><span class="s2">/metadata/lookDirection&quot;</span>
+        <span class="p">]</span>
+
+        <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">look_paths</span><span class="p">:</span>
+
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">value</span> <span class="o">=</span> <span class="n">h5</span><span class="o">.</span><span class="n">get_node</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+                    <span class="n">value</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">item</span><span class="p">()</span>
+
+                <span class="n">lookDirection</span> <span class="o">=</span> <span class="n">value</span>
+                <span class="k">break</span>
+
+            <span class="k">except</span> <span class="n">tables</span><span class="o">.</span><span class="n">NoSuchNodeError</span><span class="p">:</span>
+                <span class="k">continue</span>
+
+        <span class="c1"># Orbit direction</span>
+        <span class="n">orbit_path</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;/science/</span><span class="si">{</span><span class="n">freq_band</span><span class="si">}</span><span class="s2">SAR/&quot;</span>
+            <span class="s2">&quot;identification/orbitPassDirection&quot;</span>
+        <span class="p">)</span>
+
+        <span class="n">orbitPassDirection</span> <span class="o">=</span> <span class="n">h5</span><span class="o">.</span><span class="n">get_node</span><span class="p">(</span>
+            <span class="n">orbit_path</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+
+    <span class="c1"># --------------------------------------------------</span>
+    <span class="c1"># Decode metadata values</span>
+    <span class="c1"># --------------------------------------------------</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">decode_metadata</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">item</span><span class="p">()</span>
+
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">bytes</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">bytes_</span><span class="p">)):</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">&quot;utf-8&quot;</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+
+
+    <span class="n">lookDirection</span> <span class="o">=</span> <span class="n">decode_metadata</span><span class="p">(</span><span class="n">lookDirection</span><span class="p">)</span>
+    <span class="n">orbitPassDirection</span> <span class="o">=</span> <span class="n">decode_metadata</span><span class="p">(</span><span class="n">orbitPassDirection</span><span class="p">)</span>
+
+    <span class="c1"># print(&quot;Decoded look direction:&quot;, repr(lookDirection))</span>
+    <span class="c1"># print(&quot;Decoded orbit direction:&quot;, repr(orbitPassDirection))</span>
+
+    <span class="c1"># --------------------------------------------------</span>
+    <span class="c1"># 3. Orientation correction</span>
+    <span class="c1"># --------------------------------------------------</span>
+
+    <span class="c1"># Exactly the same orientation logic as classic method.</span>
+
+    <span class="n">flip_y</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">flip_x</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="n">lookDirection</span> <span class="o">==</span> <span class="s1">&#39;Left&#39;</span>
+        <span class="ow">and</span> <span class="n">orbitPassDirection</span> <span class="o">==</span> <span class="s1">&#39;Descending&#39;</span>
+    <span class="p">):</span>
+        <span class="n">flip_y</span> <span class="o">=</span> <span class="kc">True</span>
+
+    <span class="k">elif</span> <span class="p">(</span>
+        <span class="n">lookDirection</span> <span class="o">==</span> <span class="s1">&#39;Left&#39;</span>
+        <span class="ow">and</span> <span class="n">orbitPassDirection</span> <span class="o">==</span> <span class="s1">&#39;Ascending&#39;</span>
+    <span class="p">):</span>
+        <span class="n">flip_x</span> <span class="o">=</span> <span class="kc">True</span>
+
+    <span class="k">elif</span> <span class="p">(</span>
+        <span class="n">lookDirection</span> <span class="o">==</span> <span class="s1">&#39;Right&#39;</span>
+        <span class="ow">and</span> <span class="n">orbitPassDirection</span> <span class="o">==</span> <span class="s1">&#39;Descending&#39;</span>
+    <span class="p">):</span>
+        <span class="n">flip_x</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="n">flip_y</span> <span class="o">=</span> <span class="kc">True</span>
+
+    <span class="c1"># print(&quot;Look direction:&quot;, lookDirection)</span>
+    <span class="c1"># print(&quot;Orbit direction:&quot;, orbitPassDirection)</span>
+
+    <span class="c1"># print(&quot;Flip vertical:&quot;, flip_y)</span>
+    <span class="c1"># print(&quot;Flip horizontal:&quot;, flip_x)</span>
+
+
+
+
+    <span class="c1"># print(&quot;\n--- COORDINATE DEBUG ---&quot;)</span>
+
+    <span class="c1"># print(&quot;X first:&quot;, xcoords[0])</span>
+    <span class="c1"># print(&quot;X last:&quot;, xcoords[-1])</span>
+
+    <span class="c1"># print(&quot;Y first:&quot;, ycoords[0])</span>
+    <span class="c1"># print(&quot;Y last:&quot;, ycoords[-1])</span>
+
+    <span class="c1"># print(&quot;X direction:&quot;, np.sign(xcoords[-1] - xcoords[0]))</span>
+    <span class="c1"># print(&quot;Y direction:&quot;, np.sign(ycoords[-1] - ycoords[0]))</span>
+
+    <span class="c1"># print(&quot;\n--- ORIENTATION ---&quot;)</span>
+
+    <span class="c1"># print(&quot;Look:&quot;, lookDirection)</span>
+    <span class="c1"># print(&quot;Orbit:&quot;, orbitPassDirection)</span>
+    <span class="c1"># print(&quot;flip_x:&quot;, flip_x)</span>
+    <span class="c1"># print(&quot;flip_y:&quot;, flip_y)</span>
+
+
+
+    <span class="c1"># --------------------------------------------------</span>
+    <span class="c1"># 4. Source interpolation grid</span>
+    <span class="c1"># --------------------------------------------------</span>
+
+    <span class="c1"># RegularGridInterpolator in the classic implementation</span>
+    <span class="c1"># uses ascending source coordinate axes.</span>
+
+    <span class="n">orig_x0</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">xcoords</span><span class="p">))</span>
+    <span class="n">orig_y0</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">ycoords</span><span class="p">))</span>
+
+    <span class="n">dx</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">xcoords</span><span class="p">))</span> <span class="o">-</span> <span class="n">orig_x0</span>
+    <span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">nx</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+
+    <span class="n">dy</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">ycoords</span><span class="p">))</span> <span class="o">-</span> <span class="n">orig_y0</span>
+    <span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">ny</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">dx</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">dy</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Invalid incidence-angle coordinate spacing&quot;</span><span class="p">)</span>
+
+    <span class="c1"># --------------------------------------------------</span>
+    <span class="c1"># 5. Output clipping dimensions</span>
+    <span class="c1"># --------------------------------------------------</span>
+
+    <span class="n">x_offset</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">y_offset</span> <span class="o">=</span> <span class="mi">0</span>
+
+    <span class="n">x_end</span> <span class="o">=</span> <span class="n">out_cols</span>
+    <span class="n">y_end</span> <span class="o">=</span> <span class="n">out_rows</span>
 
     <span class="k">if</span> <span class="n">clip_window</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
 
-        <span class="n">x0</span><span class="p">,</span> <span class="n">x1</span><span class="p">,</span> <span class="n">y0</span><span class="p">,</span> <span class="n">y1</span> <span class="o">=</span> <span class="n">clip_window</span>
+        <span class="n">x0</span><span class="p">,</span> <span class="n">x1</span><span class="p">,</span> <span class="n">y0</span><span class="p">,</span> <span class="n">y1</span> <span class="o">=</span> <span class="nb">map</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">clip_window</span><span class="p">)</span>
 
-        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;AOI pixel window:&quot;</span><span class="p">,</span> <span class="n">clip_window</span><span class="p">)</span>
+        <span class="n">x_offset</span> <span class="o">=</span> <span class="n">x0</span> <span class="o">//</span> <span class="n">rglks</span>
+        <span class="n">y_offset</span> <span class="o">=</span> <span class="n">y0</span> <span class="o">//</span> <span class="n">azlks</span>
 
-        <span class="nb">print</span><span class="p">(</span>
-            <span class="s2">&quot;AOI dimensions:&quot;</span><span class="p">,</span>
-            <span class="n">x1</span> <span class="o">-</span> <span class="n">x0</span><span class="p">,</span>
-            <span class="s2">&quot;x&quot;</span><span class="p">,</span>
-            <span class="n">y1</span> <span class="o">-</span> <span class="n">y0</span>
+        <span class="n">x_end</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span>
+            <span class="n">out_cols</span><span class="p">,</span>
+            <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">x1</span> <span class="o">/</span> <span class="n">rglks</span><span class="p">))</span>
         <span class="p">)</span>
 
+        <span class="n">y_end</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span>
+            <span class="n">out_rows</span><span class="p">,</span>
+            <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">y1</span> <span class="o">/</span> <span class="n">azlks</span><span class="p">))</span>
+        <span class="p">)</span>
 
-    <span class="c1"># print(projection,start_x,start_y,xres,yres,inshape,outshape)</span>
-    <span class="c1"># print(min(ycoords),max(ycoords), min(ycoords)+np.abs(yres)*(inshape[1]-1))</span>
-    
-    <span class="n">inFolder</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">inFile</span><span class="p">)</span>   
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">inFolder</span><span class="p">:</span>
-        <span class="n">inFolder</span> <span class="o">=</span> <span class="s2">&quot;.&quot;</span>
-    
-    <span class="n">base_path</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">&#39;/science/</span><span class="si">{</span><span class="n">freq_band</span><span class="si">}</span><span class="s1">SAR/GSLC/grids/frequencyA&#39;</span>
-    
-    <span class="k">if</span> <span class="n">nchannels</span><span class="o">==</span><span class="mi">2</span><span class="p">:</span>
-        <span class="c1"># print(&quot;Dual-Pol data detected.&quot;,mat)</span>
-        <span class="n">nisar_dp</span><span class="p">(</span><span class="n">mat</span><span class="p">,</span><span class="n">inFile</span><span class="p">,</span> <span class="n">inFolder</span><span class="p">,</span> <span class="n">base_path</span><span class="p">,</span> <span class="n">azlks</span><span class="p">,</span> <span class="n">rglks</span><span class="p">,</span> <span class="n">recip</span><span class="p">,</span> <span class="n">max_workers</span><span class="p">,</span>
-                 <span class="n">start_x</span><span class="p">,</span> <span class="n">start_y</span><span class="p">,</span> <span class="n">xres</span><span class="p">,</span> <span class="n">yres</span><span class="p">,</span> <span class="n">projection</span><span class="p">,</span> <span class="n">fmt</span><span class="p">,</span> <span class="n">cog</span><span class="p">,</span> <span class="n">ovr</span><span class="p">,</span> <span class="n">comp</span><span class="p">,</span>
-                 <span class="n">inshape</span><span class="p">,</span> <span class="n">outshape</span><span class="p">,</span> <span class="n">listOfPolarizations</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">,</span> <span class="n">clip_window</span><span class="o">=</span><span class="n">clip_window</span><span class="p">,</span>
-<span class="n">clip_mode</span><span class="o">=</span><span class="n">clip_mode</span><span class="p">,</span>
-<span class="n">clip</span><span class="o">=</span><span class="n">clip</span><span class="p">,</span>
-<span class="n">progress_callback</span><span class="o">=</span><span class="n">progress_callback</span><span class="p">)</span>
-        
-                
-    <span class="k">elif</span> <span class="n">nchannels</span><span class="o">==</span><span class="mi">4</span><span class="p">:</span>
-        <span class="n">nisar_fp</span><span class="p">(</span><span class="n">mat</span><span class="p">,</span> <span class="n">inFile</span><span class="p">,</span> <span class="n">inFolder</span><span class="p">,</span> <span class="n">base_path</span><span class="p">,</span> <span class="n">azlks</span><span class="p">,</span> <span class="n">rglks</span><span class="p">,</span> <span class="n">recip</span><span class="p">,</span> <span class="n">max_workers</span><span class="p">,</span>
-        <span class="n">start_x</span><span class="p">,</span> <span class="n">start_y</span><span class="p">,</span> <span class="n">xres</span><span class="p">,</span> <span class="n">yres</span><span class="p">,</span> <span class="n">projection</span><span class="p">,</span> <span class="n">fmt</span><span class="p">,</span> <span class="n">cog</span><span class="p">,</span> <span class="n">ovr</span><span class="p">,</span> <span class="n">comp</span><span class="p">,</span>
-        <span class="n">inshape</span><span class="p">,</span> <span class="n">outshape</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">,</span> <span class="n">progress_callback</span><span class="o">=</span><span class="n">progress_callback</span><span class="p">)</span></div>
+    <span class="n">final_cols</span> <span class="o">=</span> <span class="n">x_end</span> <span class="o">-</span> <span class="n">x_offset</span>
+    <span class="n">final_rows</span> <span class="o">=</span> <span class="n">y_end</span> <span class="o">-</span> <span class="n">y_offset</span>
 
-        
+    <span class="k">if</span> <span class="n">final_cols</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">final_rows</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Clipping window produces empty raster&quot;</span><span class="p">)</span>
 
-<div class="viewcode-block" id="import_nisar_rslc">
-<a class="viewcode-back" href="../../../files/sensors/nisar.html#polsartools.import_nisar_rslc">[docs]</a>
-<span class="nd">@time_it</span>  
-<span class="k">def</span><span class="w"> </span><span class="nf">import_nisar_rslc</span><span class="p">(</span><span class="n">inFile</span><span class="p">,</span> <span class="n">mat</span><span class="o">=</span><span class="s1">&#39;T3&#39;</span><span class="p">,</span> <span class="n">azlks</span><span class="o">=</span><span class="mi">22</span><span class="p">,</span><span class="n">rglks</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> 
-               <span class="n">fmt</span><span class="o">=</span><span class="s1">&#39;tif&#39;</span><span class="p">,</span> <span class="n">cog</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">ovr</span> <span class="o">=</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">16</span><span class="p">],</span> <span class="n">comp</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-              <span class="n">out_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-              <span class="n">recip</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-               <span class="n">max_workers</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-                <span class="n">progress_callback</span><span class="o">=</span><span class="kc">None</span> <span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">    Extracts the C2 (for dual-pol), S2/C3/T3 (for full-pol) matrix elements from a NISAR RSLC HDF5 file </span>
-<span class="sd">    and saves them into respective binary files.</span>
-<span class="sd">    </span>
-<span class="sd">    Example:</span>
-<span class="sd">    --------</span>
-<span class="sd">    &gt;&gt;&gt; import_nisar_rslc(&quot;path_to_file.h5&quot;, azlks=30, rglks=15)</span>
-<span class="sd">    This will extract the C2 (for dual-pol), S2/C3/T3 (for full-pol) matrix elements from the specified NISAR RSLC file </span>
-<span class="sd">    and save them in the respective folders.</span>
-<span class="sd">    </span>
-<span class="sd">    Parameters:</span>
-<span class="sd">    -----------</span>
-<span class="sd">    inFile : str</span>
-<span class="sd">        The path to the NISAR RSLC HDF5 file containing the radar data.</span>
+    <span class="c1"># print(</span>
+    <span class="c1">#     f&quot;Output dimensions: {final_cols} x {final_rows}&quot;</span>
+    <span class="c1"># )</span>
 
-<span class="sd">    mat : str, optional (default = &#39;T3&#39; or &#39;C2)</span>
-<span class="sd">        Type of matrix to extract. Valid options for Full-pol: &#39;S2&#39;,  &#39;C4, &#39;C3&#39;, &#39;T4&#39;, </span>
-<span class="sd">        &#39;T3&#39;, &#39;C2HX&#39;, &#39;C2VX&#39;, &#39;C2HV&#39;,&#39;T2HV&#39;, &#39;M4&#39; and Dual-pol: &#39;Sxy&#39;,&#39;C2&#39;.</span>
+    <span class="c1"># --------------------------------------------------</span>
+    <span class="c1"># 6. Georeferencing</span>
+    <span class="c1"># --------------------------------------------------</span>
 
-<span class="sd">    azlks : int, optional (default=3)</span>
-<span class="sd">        The number of azimuth looks for multi-looking. </span>
+    <span class="n">pixel_width</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">xres</span><span class="p">))</span> <span class="o">*</span> <span class="n">rglks</span>
+    <span class="n">pixel_height</span> <span class="o">=</span> <span class="o">-</span><span class="nb">abs</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">yres</span><span class="p">))</span> <span class="o">*</span> <span class="n">azlks</span>
 
-<span class="sd">    rglks : int, optional (default=3)</span>
-<span class="sd">        The number of range looks for multi-looking. </span>
-<span class="sd">    </span>
-<span class="sd">    fmt : {&#39;tif&#39;, &#39;bin&#39;}, optional (default=&#39;tif&#39;)</span>
-<span class="sd">        Output format:</span>
-<span class="sd">        - &#39;tif&#39;: GeoTIFF </span>
-<span class="sd">        - &#39;bin&#39;: Raw binary format</span>
+    <span class="n">geo_x</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">start_x</span><span class="p">)</span> <span class="o">+</span> <span class="n">x_offset</span> <span class="o">*</span> <span class="n">pixel_width</span>
+    <span class="n">geo_y</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">start_y</span><span class="p">)</span> <span class="o">+</span> <span class="n">y_offset</span> <span class="o">*</span> <span class="n">pixel_height</span>
 
-<span class="sd">    cog : bool, optional (default=False)</span>
-<span class="sd">        If True, outputs will be saved as Cloud Optimized GeoTIFFs with internal tiling and overviews.</span>
+    <span class="n">geotransform</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">geo_x</span><span class="p">,</span>
+        <span class="n">pixel_width</span><span class="p">,</span>
+        <span class="mi">0</span><span class="p">,</span>
+        <span class="n">geo_y</span><span class="p">,</span>
+        <span class="mi">0</span><span class="p">,</span>
+        <span class="n">pixel_height</span>
+    <span class="p">)</span>
 
-<span class="sd">    ovr : list of int, optional (default=[2, 4, 8, 16])</span>
-<span class="sd">        Overview levels for COG generation. Ignored if cog=False.</span>
+    <span class="n">srs</span> <span class="o">=</span> <span class="n">osr</span><span class="o">.</span><span class="n">SpatialReference</span><span class="p">()</span>
 
-<span class="sd">    comp : bool, optional (default=False)</span>
-<span class="sd">        If True, applies LZW compression to GeoTIFF outputs.</span>
+    <span class="n">srs</span><span class="o">.</span><span class="n">ImportFromEPSG</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">projection</span><span class="p">))</span>
 
-<span class="sd">    out_dir : str or None, optional (default=None)</span>
-<span class="sd">        Directory to save output files. If None, a folder named after the matrix type will be created</span>
-<span class="sd">        in the same location as the input file.</span>
-<span class="sd">        </span>
-<span class="sd">    recip : bool, optional (default=False)</span>
-<span class="sd">        If True, scattering matrix reciprocal symmetry is applied, i.e, S_HV = S_VH.</span>
+    <span class="n">srs</span><span class="o">.</span><span class="n">SetAxisMappingStrategy</span><span class="p">(</span>
+        <span class="n">osr</span><span class="o">.</span><span class="n">OAMS_TRADITIONAL_GIS_ORDER</span>
+    <span class="p">)</span>
+
+    <span class="n">target_wkt</span> <span class="o">=</span> <span class="n">srs</span><span class="o">.</span><span class="n">ExportToWkt</span><span class="p">()</span>
+
+    <span class="c1"># --------------------------------------------------</span>
+    <span class="c1"># 7. Prepare polygon mask</span>
+    <span class="c1"># --------------------------------------------------</span>
+
+    <span class="n">mem_ds</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">mem_layer</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">if</span> <span class="n">clip_mode</span> <span class="o">==</span> <span class="s1">&#39;mask&#39;</span> <span class="ow">and</span> <span class="n">clip</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+
+        <span class="n">vector_ds</span> <span class="o">=</span> <span class="n">ogr</span><span class="o">.</span><span class="n">Open</span><span class="p">(</span><span class="n">clip</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">vector_ds</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;Cannot open vector file: </span><span class="si">{</span><span class="n">clip</span><span class="si">}</span><span class="s2">&quot;</span>
+            <span class="p">)</span>
+
+        <span class="n">layer</span> <span class="o">=</span> <span class="n">vector_ds</span><span class="o">.</span><span class="n">GetLayer</span><span class="p">()</span>
+
+        <span class="n">source_srs</span> <span class="o">=</span> <span class="n">layer</span><span class="o">.</span><span class="n">GetSpatialRef</span><span class="p">()</span>
+
+        <span class="k">if</span> <span class="n">source_srs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">&quot;Vector file has no CRS information&quot;</span>
+            <span class="p">)</span>
+
+        <span class="n">source_srs</span> <span class="o">=</span> <span class="n">source_srs</span><span class="o">.</span><span class="n">Clone</span><span class="p">()</span>
+
+        <span class="n">source_srs</span><span class="o">.</span><span class="n">SetAxisMappingStrategy</span><span class="p">(</span>
+            <span class="n">osr</span><span class="o">.</span><span class="n">OAMS_TRADITIONAL_GIS_ORDER</span>
+        <span class="p">)</span>
+
+        <span class="n">transform</span> <span class="o">=</span> <span class="n">osr</span><span class="o">.</span><span class="n">CoordinateTransformation</span><span class="p">(</span>
+            <span class="n">source_srs</span><span class="p">,</span>
+            <span class="n">srs</span>
+        <span class="p">)</span>
+
+        <span class="n">mem_ds</span> <span class="o">=</span> <span class="n">ogr</span><span class="o">.</span><span class="n">GetDriverByName</span><span class="p">(</span>
+            <span class="s1">&#39;Memory&#39;</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">CreateDataSource</span><span class="p">(</span><span class="s1">&#39;&#39;</span><span class="p">)</span>
+
+        <span class="n">mem_layer</span> <span class="o">=</span> <span class="n">mem_ds</span><span class="o">.</span><span class="n">CreateLayer</span><span class="p">(</span>
+            <span class="s1">&#39;mask&#39;</span><span class="p">,</span>
+            <span class="n">srs</span><span class="p">,</span>
+            <span class="n">ogr</span><span class="o">.</span><span class="n">wkbUnknown</span>
+        <span class="p">)</span>
+
+        <span class="n">layer</span><span class="o">.</span><span class="n">ResetReading</span><span class="p">()</span>
+
+        <span class="k">for</span> <span class="n">feature</span> <span class="ow">in</span> <span class="n">layer</span><span class="p">:</span>
+
+            <span class="n">geom</span> <span class="o">=</span> <span class="n">feature</span><span class="o">.</span><span class="n">GetGeometryRef</span><span class="p">()</span>
+
+            <span class="k">if</span> <span class="n">geom</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">continue</span>
+
+            <span class="n">geom</span> <span class="o">=</span> <span class="n">geom</span><span class="o">.</span><span class="n">Clone</span><span class="p">()</span>
+
+            <span class="n">geom</span><span class="o">.</span><span class="n">Transform</span><span class="p">(</span><span class="n">transform</span><span class="p">)</span>
+
+            <span class="n">out_feature</span> <span class="o">=</span> <span class="n">ogr</span><span class="o">.</span><span class="n">Feature</span><span class="p">(</span>
+                <span class="n">mem_layer</span><span class="o">.</span><span class="n">GetLayerDefn</span><span class="p">()</span>
+            <span class="p">)</span>
+
+            <span class="n">out_feature</span><span class="o">.</span><span class="n">SetGeometry</span><span class="p">(</span><span class="n">geom</span><span class="p">)</span>
+
+            <span class="n">mem_layer</span><span class="o">.</span><span class="n">CreateFeature</span><span class="p">(</span><span class="n">out_feature</span><span class="p">)</span>
+
+            <span class="n">out_feature</span> <span class="o">=</span> <span class="kc">None</span>
+
+        <span class="n">vector_ds</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="c1"># --------------------------------------------------</span>
+    <span class="c1"># 8. Create output</span>
+    <span class="c1"># --------------------------------------------------</span>
+
+    <span class="n">output_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+        <span class="n">output_dir</span><span class="p">,</span>
+        <span class="sa">f</span><span class="s2">&quot;incidenceAngle.</span><span class="si">{</span><span class="n">fmt</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">fmt</span> <span class="o">==</span> <span class="s1">&#39;tif&#39;</span><span class="p">:</span>
+
+        <span class="n">out_ds</span> <span class="o">=</span> <span class="n">gdal</span><span class="o">.</span><span class="n">GetDriverByName</span><span class="p">(</span>
+            <span class="s1">&#39;GTiff&#39;</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">Create</span><span class="p">(</span>
+            <span class="n">output_path</span><span class="p">,</span>
+            <span class="n">final_cols</span><span class="p">,</span>
+            <span class="n">final_rows</span><span class="p">,</span>
+            <span class="mi">1</span><span class="p">,</span>
+            <span class="n">gdal</span><span class="o">.</span><span class="n">GDT_Float32</span><span class="p">,</span>
+            <span class="n">options</span><span class="o">=</span><span class="p">[</span>
+                <span class="s1">&#39;TILED=YES&#39;</span><span class="p">,</span>
+                <span class="s1">&#39;COMPRESS=LZW&#39;</span><span class="p">,</span>
+                <span class="s1">&#39;BIGTIFF=IF_SAFER&#39;</span>
+            <span class="p">]</span>
+        <span class="p">)</span>
+
+        <span class="n">out_ds</span><span class="o">.</span><span class="n">SetGeoTransform</span><span class="p">(</span><span class="n">geotransform</span><span class="p">)</span>
+        <span class="n">out_ds</span><span class="o">.</span><span class="n">SetProjection</span><span class="p">(</span><span class="n">target_wkt</span><span class="p">)</span>
+
+        <span class="n">out_band</span> <span class="o">=</span> <span class="n">out_ds</span><span class="o">.</span><span class="n">GetRasterBand</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+
+        <span class="n">out_band</span><span class="o">.</span><span class="n">SetNoDataValue</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="s1">&#39;nan&#39;</span><span class="p">))</span>
+
+    <span class="k">else</span><span class="p">:</span>
+
+        <span class="n">out_ds</span> <span class="o">=</span> <span class="kc">None</span>
+
+        <span class="n">out_band</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">memmap</span><span class="p">(</span>
+            <span class="n">output_path</span><span class="p">,</span>
+            <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">,</span>
+            <span class="n">mode</span><span class="o">=</span><span class="s1">&#39;w+&#39;</span><span class="p">,</span>
+            <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="n">final_rows</span><span class="p">,</span> <span class="n">final_cols</span><span class="p">)</span>
+        <span class="p">)</span>
+
+    <span class="c1"># --------------------------------------------------</span>
+    <span class="c1"># 9. Bilinear interpolation helper</span>
+    <span class="c1"># --------------------------------------------------</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">interpolate_tile</span><span class="p">(</span><span class="n">tx</span><span class="p">,</span> <span class="n">ty</span><span class="p">,</span> <span class="n">node</span><span class="p">):</span>
+
+        <span class="c1"># Convert target coordinates into fractional</span>
+        <span class="c1"># source-grid indices.</span>
+
+        <span class="n">col_f</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="p">(</span><span class="n">tx</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span> <span class="o">-</span> <span class="n">orig_x0</span><span class="p">)</span> <span class="o">/</span> <span class="n">dx</span>
+        <span class="p">)</span>
+
+        <span class="n">row_f</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="p">(</span><span class="n">ty</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span> <span class="o">-</span> <span class="n">orig_y0</span><span class="p">)</span> <span class="o">/</span> <span class="n">dy</span>
+        <span class="p">)</span>
+
+        <span class="c1"># Outside source bounds</span>
+        <span class="n">valid_x</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="p">(</span><span class="n">col_f</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span>
+            <span class="p">(</span><span class="n">col_f</span> <span class="o">&lt;=</span> <span class="n">nx</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="p">)</span>
+
+        <span class="n">valid_y</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="p">(</span><span class="n">row_f</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span>
+            <span class="p">(</span><span class="n">row_f</span> <span class="o">&lt;=</span> <span class="n">ny</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="p">)</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">valid_x</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">valid_y</span><span class="p">):</span>
+
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span>
+                <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ty</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">tx</span><span class="p">)),</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+                <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span>
+            <span class="p">)</span>
+
+        <span class="c1"># Bilinear neighbour indices</span>
+        <span class="n">c0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="n">col_f</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+        <span class="n">r0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="n">row_f</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+
+        <span class="n">c0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">c0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">nx</span> <span class="o">-</span> <span class="mi">2</span><span class="p">)</span>
+        <span class="n">r0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">r0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">ny</span> <span class="o">-</span> <span class="mi">2</span><span class="p">)</span>
+
+        <span class="n">c1</span> <span class="o">=</span> <span class="n">c0</span> <span class="o">+</span> <span class="mi">1</span>
+        <span class="n">r1</span> <span class="o">=</span> <span class="n">r0</span> <span class="o">+</span> <span class="mi">1</span>
+
+        <span class="c1"># Smallest source window needed by this tile</span>
+        <span class="n">sc0</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">c0</span><span class="o">.</span><span class="n">min</span><span class="p">())</span>
+        <span class="n">sc1</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">c1</span><span class="o">.</span><span class="n">max</span><span class="p">())</span> <span class="o">+</span> <span class="mi">1</span>
+
+        <span class="n">sr0</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">r0</span><span class="o">.</span><span class="n">min</span><span class="p">())</span>
+        <span class="n">sr1</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">r1</span><span class="o">.</span><span class="n">max</span><span class="p">())</span> <span class="o">+</span> <span class="mi">1</span>
+
+        <span class="c1"># Map corrected coordinates to original HDF5 indices.</span>
+        <span class="k">if</span> <span class="n">flip_y</span><span class="p">:</span>
+
+            <span class="n">read_r0</span> <span class="o">=</span> <span class="n">ny</span> <span class="o">-</span> <span class="n">sr1</span>
+            <span class="n">read_r1</span> <span class="o">=</span> <span class="n">ny</span> <span class="o">-</span> <span class="n">sr0</span>
+
+        <span class="k">else</span><span class="p">:</span>
+
+            <span class="n">read_r0</span> <span class="o">=</span> <span class="n">sr0</span>
+            <span class="n">read_r1</span> <span class="o">=</span> <span class="n">sr1</span>
+
+        <span class="k">if</span> <span class="n">flip_x</span><span class="p">:</span>
+
+            <span class="n">read_c0</span> <span class="o">=</span> <span class="n">nx</span> <span class="o">-</span> <span class="n">sc1</span>
+            <span class="n">read_c1</span> <span class="o">=</span> <span class="n">nx</span> <span class="o">-</span> <span class="n">sc0</span>
+
+        <span class="k">else</span><span class="p">:</span>
+
+            <span class="n">read_c0</span> <span class="o">=</span> <span class="n">sc0</span>
+            <span class="n">read_c1</span> <span class="o">=</span> <span class="n">sc1</span>
+
+        <span class="c1"># Read only the required HDF5 region.</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>
+
+            <span class="n">source</span> <span class="o">=</span> <span class="n">node</span><span class="p">[</span>
+                <span class="mi">0</span><span class="p">,</span>
+                <span class="n">read_r0</span><span class="p">:</span><span class="n">read_r1</span><span class="p">,</span>
+                <span class="n">read_c0</span><span class="p">:</span><span class="n">read_c1</span>
+            <span class="p">]</span>
+
+        <span class="k">else</span><span class="p">:</span>
+
+            <span class="n">source</span> <span class="o">=</span> <span class="n">node</span><span class="p">[</span>
+                <span class="n">read_r0</span><span class="p">:</span><span class="n">read_r1</span><span class="p">,</span>
+                <span class="n">read_c0</span><span class="p">:</span><span class="n">read_c1</span>
+            <span class="p">]</span>
+
+        <span class="n">source</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
+            <span class="n">source</span><span class="p">,</span>
+            <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span>
+        <span class="p">)</span>
+
+        <span class="c1"># Restore the classic orientation.</span>
+        <span class="k">if</span> <span class="n">flip_y</span><span class="p">:</span>
+            <span class="n">source</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flipud</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">flip_x</span><span class="p">:</span>
+            <span class="n">source</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">fliplr</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
+
+        <span class="c1"># Convert to local source indices.</span>
+        <span class="n">rr0</span> <span class="o">=</span> <span class="n">r0</span> <span class="o">-</span> <span class="n">sr0</span>
+        <span class="n">rr1</span> <span class="o">=</span> <span class="n">r1</span> <span class="o">-</span> <span class="n">sr0</span>
+
+        <span class="n">cc0</span> <span class="o">=</span> <span class="n">c0</span> <span class="o">-</span> <span class="n">sc0</span>
+        <span class="n">cc1</span> <span class="o">=</span> <span class="n">c1</span> <span class="o">-</span> <span class="n">sc0</span>
+
+        <span class="c1"># Bilinear interpolation weights.</span>
+        <span class="n">wy</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">row_f</span> <span class="o">-</span> <span class="n">r0</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+
+        <span class="n">wx</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">col_f</span> <span class="o">-</span> <span class="n">c0</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+
+        <span class="c1"># Extract the four neighbouring values.</span>
+        <span class="n">v00</span> <span class="o">=</span> <span class="n">source</span><span class="p">[</span>
+            <span class="n">rr0</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">],</span>
+            <span class="n">cc0</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span>
+        <span class="p">]</span>
+
+        <span class="n">v01</span> <span class="o">=</span> <span class="n">source</span><span class="p">[</span>
+            <span class="n">rr0</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">],</span>
+            <span class="n">cc1</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span>
+        <span class="p">]</span>
+
+        <span class="n">v10</span> <span class="o">=</span> <span class="n">source</span><span class="p">[</span>
+            <span class="n">rr1</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">],</span>
+            <span class="n">cc0</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span>
+        <span class="p">]</span>
+
+        <span class="n">v11</span> <span class="o">=</span> <span class="n">source</span><span class="p">[</span>
+            <span class="n">rr1</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">],</span>
+            <span class="n">cc1</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span>
+        <span class="p">]</span>
+
+        <span class="n">wx</span> <span class="o">=</span> <span class="n">wx</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span>
+        <span class="n">wy</span> <span class="o">=</span> <span class="n">wy</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span>
+
+        <span class="c1"># Bilinear interpolation.</span>
+        <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">invalid</span><span class="o">=</span><span class="s1">&#39;ignore&#39;</span><span class="p">):</span>
+
+            <span class="n">top</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">v00</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">wx</span><span class="p">)</span> <span class="o">+</span>
+                <span class="n">v01</span> <span class="o">*</span> <span class="n">wx</span>
+            <span class="p">)</span>
+
+            <span class="n">bottom</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">v10</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">wx</span><span class="p">)</span> <span class="o">+</span>
+                <span class="n">v11</span> <span class="o">*</span> <span class="n">wx</span>
+            <span class="p">)</span>
+
+            <span class="n">result</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">top</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">wy</span><span class="p">)</span> <span class="o">+</span>
+                <span class="n">bottom</span> <span class="o">*</span> <span class="n">wy</span>
+            <span class="p">)</span>
+
+        <span class="c1"># Set out-of-bounds pixels to NaN.</span>
+        <span class="n">result</span><span class="p">[</span>
+            <span class="o">~</span><span class="n">valid_y</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span>
+            <span class="o">~</span><span class="n">valid_x</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span>
+        <span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+
+        <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">,</span>
+            <span class="n">copy</span><span class="o">=</span><span class="kc">False</span>
+        <span class="p">)</span>
+
+    <span class="c1"># --------------------------------------------------</span>
+    <span class="c1"># 10. Chunked interpolation and multilooking</span>
+    <span class="c1"># --------------------------------------------------</span>
+
+    <span class="n">completed_rows</span> <span class="o">=</span> <span class="mi">0</span>
+
+    <span class="k">with</span> <span class="n">tables</span><span class="o">.</span><span class="n">open_file</span><span class="p">(</span><span class="n">inFile</span><span class="p">,</span> <span class="s1">&#39;r&#39;</span><span class="p">)</span> <span class="k">as</span> <span class="n">h5</span><span class="p">:</span>
+
+        <span class="n">node</span> <span class="o">=</span> <span class="n">h5</span><span class="o">.</span><span class="n">get_node</span><span class="p">(</span><span class="n">incidence_path</span><span class="p">)</span>
+
+        <span class="n">pbar</span> <span class="o">=</span> <span class="n">tqdm</span><span class="p">(</span>
+            <span class="n">total</span><span class="o">=</span><span class="n">final_rows</span><span class="p">,</span>
+            <span class="n">desc</span><span class="o">=</span><span class="s2">&quot;Incidence angle&quot;</span><span class="p">,</span>
+            <span class="n">unit</span><span class="o">=</span><span class="s2">&quot;rows&quot;</span><span class="p">,</span>
+            <span class="n">dynamic_ncols</span><span class="o">=</span><span class="kc">True</span>
+        <span class="p">)</span>
+
+        <span class="k">for</span> <span class="n">row_start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span>
+            <span class="mi">0</span><span class="p">,</span>
+            <span class="n">final_rows</span><span class="p">,</span>
+            <span class="n">block_rows</span>
+        <span class="p">):</span>
+
+        <span class="c1"># for row_start in range(</span>
+        <span class="c1">#     0,</span>
+        <span class="c1">#     final_rows,</span>
+        <span class="c1">#     block_rows</span>
+        <span class="c1"># ):</span>
+
+            <span class="n">row_end</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span>
+                <span class="n">row_start</span> <span class="o">+</span> <span class="n">block_rows</span><span class="p">,</span>
+                <span class="n">final_rows</span>
+            <span class="p">)</span>
+
+            <span class="n">current_rows</span> <span class="o">=</span> <span class="n">row_end</span> <span class="o">-</span> <span class="n">row_start</span>
+
+            <span class="n">global_row</span> <span class="o">=</span> <span class="n">y_offset</span> <span class="o">+</span> <span class="n">row_start</span>
+
+            <span class="c1"># Original-resolution source row indices.</span>
+            <span class="n">src_row_start</span> <span class="o">=</span> <span class="n">global_row</span> <span class="o">*</span> <span class="n">azlks</span>
+
+            <span class="n">src_row_end</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="n">src_row_start</span> <span class="o">+</span>
+                <span class="n">current_rows</span> <span class="o">*</span> <span class="n">azlks</span>
+            <span class="p">)</span>
+
+            <span class="n">ty</span> <span class="o">=</span> <span class="n">ycoords</span><span class="p">[</span>
+                <span class="n">src_row_start</span><span class="p">:</span><span class="n">src_row_end</span>
+            <span class="p">]</span>
+
+            <span class="k">for</span> <span class="n">col_start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span>
+                <span class="mi">0</span><span class="p">,</span>
+                <span class="n">final_cols</span><span class="p">,</span>
+                <span class="n">block_cols</span>
+            <span class="p">):</span>
+
+                <span class="n">col_end</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span>
+                    <span class="n">col_start</span> <span class="o">+</span> <span class="n">block_cols</span><span class="p">,</span>
+                    <span class="n">final_cols</span>
+                <span class="p">)</span>
+
+                <span class="n">current_cols</span> <span class="o">=</span> <span class="n">col_end</span> <span class="o">-</span> <span class="n">col_start</span>
+
+                <span class="n">global_col</span> <span class="o">=</span> <span class="n">x_offset</span> <span class="o">+</span> <span class="n">col_start</span>
+
+                <span class="n">src_col_start</span> <span class="o">=</span> <span class="n">global_col</span> <span class="o">*</span> <span class="n">rglks</span>
+
+                <span class="n">src_col_end</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="n">src_col_start</span> <span class="o">+</span>
+                    <span class="n">current_cols</span> <span class="o">*</span> <span class="n">rglks</span>
+                <span class="p">)</span>
+
+                <span class="n">tx</span> <span class="o">=</span> <span class="n">xcoords</span><span class="p">[</span>
+                    <span class="n">src_col_start</span><span class="p">:</span><span class="n">src_col_end</span>
+                <span class="p">]</span>
+
+                <span class="c1"># --------------------------------------</span>
+                <span class="c1"># Interpolation</span>
+                <span class="c1"># --------------------------------------</span>
+
+                <span class="n">block_data</span> <span class="o">=</span> <span class="n">interpolate_tile</span><span class="p">(</span>
+                    <span class="n">tx</span><span class="p">,</span>
+                    <span class="n">ty</span><span class="p">,</span>
+                    <span class="n">node</span>
+                <span class="p">)</span>
+
+                <span class="c1"># --------------------------------------</span>
+                <span class="c1"># Multilooking</span>
+                <span class="c1"># --------------------------------------</span>
+
+                <span class="n">block_data</span> <span class="o">=</span> <span class="n">block_data</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span>
+                    <span class="n">current_rows</span><span class="p">,</span>
+                    <span class="n">azlks</span><span class="p">,</span>
+                    <span class="n">current_cols</span><span class="p">,</span>
+                    <span class="n">rglks</span>
+                <span class="p">)</span>
+
+                <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span>
+                    <span class="n">invalid</span><span class="o">=</span><span class="s1">&#39;ignore&#39;</span>
+                <span class="p">):</span>
+
+                    <span class="n">block_data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span>
+                        <span class="n">block_data</span><span class="p">,</span>
+                        <span class="n">axis</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span>
+                        <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span>
+                    <span class="p">)</span>
+
+                <span class="n">block_data</span> <span class="o">=</span> <span class="n">block_data</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span>
+                    <span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">,</span>
+                    <span class="n">copy</span><span class="o">=</span><span class="kc">False</span>
+                <span class="p">)</span>
+
+                <span class="c1"># --------------------------------------</span>
+                <span class="c1"># Polygon mask</span>
+                <span class="c1"># --------------------------------------</span>
+
+                <span class="k">if</span> <span class="n">mem_layer</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+
+                    <span class="n">tile_gt</span> <span class="o">=</span> <span class="p">(</span>
+                        <span class="n">geo_x</span> <span class="o">+</span> <span class="n">col_start</span> <span class="o">*</span> <span class="n">pixel_width</span><span class="p">,</span>
+                        <span class="n">pixel_width</span><span class="p">,</span>
+                        <span class="mi">0</span><span class="p">,</span>
+                        <span class="n">geo_y</span> <span class="o">+</span> <span class="n">row_start</span> <span class="o">*</span> <span class="n">pixel_height</span><span class="p">,</span>
+                        <span class="mi">0</span><span class="p">,</span>
+                        <span class="n">pixel_height</span>
+                    <span class="p">)</span>
+
+                    <span class="n">mask_ds</span> <span class="o">=</span> <span class="n">gdal</span><span class="o">.</span><span class="n">GetDriverByName</span><span class="p">(</span>
+                        <span class="s1">&#39;MEM&#39;</span>
+                    <span class="p">)</span><span class="o">.</span><span class="n">Create</span><span class="p">(</span>
+                        <span class="s1">&#39;&#39;</span><span class="p">,</span>
+                        <span class="n">current_cols</span><span class="p">,</span>
+                        <span class="n">current_rows</span><span class="p">,</span>
+                        <span class="mi">1</span><span class="p">,</span>
+                        <span class="n">gdal</span><span class="o">.</span><span class="n">GDT_Byte</span>
+                    <span class="p">)</span>
+
+                    <span class="n">mask_ds</span><span class="o">.</span><span class="n">SetGeoTransform</span><span class="p">(</span><span class="n">tile_gt</span><span class="p">)</span>
+
+                    <span class="n">mask_ds</span><span class="o">.</span><span class="n">SetProjection</span><span class="p">(</span><span class="n">target_wkt</span><span class="p">)</span>
+
+                    <span class="n">mask_band</span> <span class="o">=</span> <span class="n">mask_ds</span><span class="o">.</span><span class="n">GetRasterBand</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+
+                    <span class="n">mask_band</span><span class="o">.</span><span class="n">Fill</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+
+                    <span class="n">gdal</span><span class="o">.</span><span class="n">RasterizeLayer</span><span class="p">(</span>
+                        <span class="n">mask_ds</span><span class="p">,</span>
+                        <span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+                        <span class="n">mem_layer</span><span class="p">,</span>
+                        <span class="n">burn_values</span><span class="o">=</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+                    <span class="p">)</span>
+
+                    <span class="n">mask</span> <span class="o">=</span> <span class="n">mask_band</span><span class="o">.</span><span class="n">ReadAsArray</span><span class="p">()</span>
+
+                    <span class="n">block_data</span><span class="p">[</span><span class="n">mask</span> <span class="o">==</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+
+                    <span class="n">mask_ds</span> <span class="o">=</span> <span class="kc">None</span>
+                    <span class="n">mask_band</span> <span class="o">=</span> <span class="kc">None</span>
+                    <span class="n">mask</span> <span class="o">=</span> <span class="kc">None</span>
+
+                <span class="c1"># --------------------------------------</span>
+                <span class="c1"># Write output</span>
+                <span class="c1"># --------------------------------------</span>
+
+                <span class="k">if</span> <span class="n">fmt</span> <span class="o">==</span> <span class="s1">&#39;tif&#39;</span><span class="p">:</span>
+
+                    <span class="n">out_band</span><span class="o">.</span><span class="n">WriteArray</span><span class="p">(</span>
+                        <span class="n">block_data</span><span class="p">,</span>
+                        <span class="n">xoff</span><span class="o">=</span><span class="n">col_start</span><span class="p">,</span>
+                        <span class="n">yoff</span><span class="o">=</span><span class="n">row_start</span>
+                    <span class="p">)</span>
+
+                <span class="k">else</span><span class="p">:</span>
+
+                    <span class="n">out_band</span><span class="p">[</span>
+                        <span class="n">row_start</span><span class="p">:</span><span class="n">row_end</span><span class="p">,</span>
+                        <span class="n">col_start</span><span class="p">:</span><span class="n">col_end</span>
+                    <span class="p">]</span> <span class="o">=</span> <span class="n">block_data</span>
+
+                <span class="k">del</span> <span class="n">block_data</span>
+
+            <span class="c1"># completed_rows += current_rows</span>
+
+            <span class="c1"># if progress_callback is not None:</span>
+
+            <span class="c1">#     progress_callback(</span>
+            <span class="c1">#         completed_rows / final_rows</span>
+            <span class="c1">#     )</span>
+            <span class="n">completed_rows</span> <span class="o">+=</span> <span class="n">current_rows</span>
+
+            <span class="n">pbar</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">current_rows</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">progress_callback</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">progress_callback</span><span class="p">(</span>
+                    <span class="n">completed_rows</span> <span class="o">/</span> <span class="n">final_rows</span>
+                <span class="p">)</span>
+
+            <span class="c1"># print(</span>
+            <span class="c1">#     f&quot;Incidence angle: &quot;</span>
+            <span class="c1">#     f&quot;{completed_rows}/{final_rows} rows&quot;</span>
+            <span class="c1"># )</span>
+
+    <span class="n">pbar</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+    <span class="c1"># --------------------------------------------------</span>
+    <span class="c1"># 11. Finalize</span>
+    <span class="c1"># --------------------------------------------------</span>
+
+    <span class="k">if</span> <span class="n">fmt</span> <span class="o">==</span> <span class="s1">&#39;tif&#39;</span><span class="p">:</span>
+
+        <span class="n">out_band</span><span class="o">.</span><span class="n">FlushCache</span><span class="p">()</span>
+
+        <span class="n">out_band</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">out_ds</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">else</span><span class="p">:</span>
+
+        <span class="n">out_band</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+
+        <span class="k">del</span> <span class="n">out_band</span>
+
+    <span class="n">mem_layer</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">mem_ds</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="nb">print</span><span class="p">(</span>
+        <span class="s2">&quot;Incidence angle saved:&quot;</span><span class="p">,</span>
+        <span class="n">output_path</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">output_path</span>
 
 
-<span class="sd">    &quot;&quot;&quot;</span>
-    
-    <span class="n">freq_band</span><span class="p">,</span><span class="n">listOfPolarizations</span> <span class="o">=</span> <span class="n">rslc_meta</span><span class="p">(</span><span class="n">inFile</span><span class="p">)</span>
-    <span class="n">nchannels</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">listOfPolarizations</span><span class="p">)</span>
 
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Detected </span><span class="si">{</span><span class="n">freq_band</span><span class="si">}</span><span class="s2">-band </span><span class="si">{</span><span class="n">listOfPolarizations</span><span class="si">}</span><span class="s2"> &quot;</span><span class="p">)</span>
-    
-    <span class="n">inFolder</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">inFile</span><span class="p">)</span>   
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">inFolder</span><span class="p">:</span>
-        <span class="n">inFolder</span> <span class="o">=</span> <span class="s2">&quot;.&quot;</span>
-        
-    <span class="k">with</span> <span class="n">tables</span><span class="o">.</span><span class="n">open_file</span><span class="p">(</span><span class="n">inFile</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;r&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">h5</span><span class="p">:</span>
-        <span class="n">base_path</span> <span class="o">=</span> <span class="n">get_rslc_path</span><span class="p">(</span><span class="n">h5</span><span class="p">,</span> <span class="n">freq_band</span><span class="p">)</span>
-        <span class="n">h5</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
-    <span class="n">start_x</span> <span class="o">=</span> <span class="mi">0</span>
-    <span class="n">start_y</span> <span class="o">=</span> <span class="mi">0</span>
-    <span class="n">xres</span> <span class="o">=</span> <span class="mi">1</span>
-    <span class="n">yres</span> <span class="o">=</span> <span class="mi">1</span>
-    <span class="n">projection</span> <span class="o">=</span> <span class="mi">4326</span>
-    <span class="k">if</span> <span class="n">nchannels</span><span class="o">==</span><span class="mi">2</span><span class="p">:</span>    
-        <span class="n">nisar_dp</span><span class="p">(</span><span class="n">mat</span><span class="p">,</span><span class="n">inFile</span><span class="p">,</span> <span class="n">inFolder</span><span class="p">,</span> <span class="n">base_path</span><span class="p">,</span> <span class="n">azlks</span><span class="p">,</span> <span class="n">rglks</span><span class="p">,</span> <span class="n">recip</span><span class="p">,</span> <span class="n">max_workers</span><span class="p">,</span>
-            <span class="n">start_x</span><span class="p">,</span> <span class="n">start_y</span><span class="p">,</span> <span class="n">xres</span><span class="p">,</span> <span class="n">yres</span><span class="p">,</span> <span class="n">projection</span><span class="p">,</span> <span class="n">fmt</span><span class="p">,</span> <span class="n">cog</span><span class="p">,</span> <span class="n">ovr</span><span class="p">,</span> <span class="n">comp</span><span class="p">,</span>
-            <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">listOfPolarizations</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">,</span> <span class="n">progress_callback</span><span class="o">=</span><span class="n">progress_callback</span><span class="p">)</span>   
-        
+<span class="k">def</span><span class="w"> </span><span class="nf">_process_incidence_chunk</span><span class="p">(</span><span class="n">args</span><span class="p">):</span>
 
-    <span class="k">elif</span> <span class="n">nchannels</span><span class="o">==</span><span class="mi">4</span><span class="p">:</span>
-        <span class="n">nisar_fp</span><span class="p">(</span><span class="n">mat</span><span class="p">,</span> <span class="n">inFile</span><span class="p">,</span> <span class="n">inFolder</span><span class="p">,</span> <span class="n">base_path</span><span class="p">,</span> <span class="n">azlks</span><span class="p">,</span> <span class="n">rglks</span><span class="p">,</span> <span class="n">recip</span><span class="p">,</span> <span class="n">max_workers</span><span class="p">,</span>
-        <span class="n">start_x</span><span class="p">,</span> <span class="n">start_y</span><span class="p">,</span> <span class="n">xres</span><span class="p">,</span> <span class="n">yres</span><span class="p">,</span> <span class="n">projection</span><span class="p">,</span> <span class="n">fmt</span><span class="p">,</span> <span class="n">cog</span><span class="p">,</span> <span class="n">ovr</span><span class="p">,</span> <span class="n">comp</span><span class="p">,</span>
-        <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">,</span> <span class="n">progress_callback</span><span class="o">=</span><span class="n">progress_callback</span><span class="p">)</span></div>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.ndimage</span><span class="w"> </span><span class="kn">import</span> <span class="n">map_coordinates</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">tables</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
+    <span class="p">(</span>
+        <span class="n">inFile</span><span class="p">,</span>
+        <span class="n">incidence_path</span><span class="p">,</span>
+        <span class="n">row_start</span><span class="p">,</span>
+        <span class="n">row_end</span><span class="p">,</span>
+        <span class="n">xcoords</span><span class="p">,</span>
+        <span class="n">ycoords</span><span class="p">,</span>
+        <span class="n">orig_x0</span><span class="p">,</span>
+        <span class="n">orig_y0</span><span class="p">,</span>
+        <span class="n">dx</span><span class="p">,</span>
+        <span class="n">dy</span><span class="p">,</span>
+        <span class="n">nx</span><span class="p">,</span>
+        <span class="n">ny</span><span class="p">,</span>
+        <span class="n">azlks</span><span class="p">,</span>
+        <span class="n">rglks</span><span class="p">,</span>
+        <span class="n">flip_y</span><span class="p">,</span>
+        <span class="n">flip_x</span>
+    <span class="p">)</span> <span class="o">=</span> <span class="n">args</span>
 
+    <span class="c1"># --------------------------------------------------</span>
+    <span class="c1"># 1. Determine required source window</span>
+    <span class="c1"># --------------------------------------------------</span>
 
+    <span class="n">tx_min</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">xcoords</span><span class="p">))</span>
+    <span class="n">tx_max</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">xcoords</span><span class="p">))</span>
 
+    <span class="n">ty_min</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">ycoords</span><span class="p">))</span>
+    <span class="n">ty_max</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">ycoords</span><span class="p">))</span>
+
+    <span class="c1"># Source coordinate indices</span>
+    <span class="n">c0</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">floor</span><span class="p">((</span><span class="n">tx_min</span> <span class="o">-</span> <span class="n">orig_x0</span><span class="p">)</span> <span class="o">/</span> <span class="n">dx</span><span class="p">))</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">c1</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">((</span><span class="n">tx_max</span> <span class="o">-</span> <span class="n">orig_x0</span><span class="p">)</span> <span class="o">/</span> <span class="n">dx</span><span class="p">))</span> <span class="o">+</span> <span class="mi">2</span><span class="p">,</span> <span class="n">nx</span><span class="p">)</span>
+
+    <span class="n">r0</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">floor</span><span class="p">((</span><span class="n">ty_min</span> <span class="o">-</span> <span class="n">orig_y0</span><span class="p">)</span> <span class="o">/</span> <span class="n">dy</span><span class="p">))</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">r1</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">((</span><span class="n">ty_max</span> <span class="o">-</span> <span class="n">orig_y0</span><span class="p">)</span> <span class="o">/</span> <span class="n">dy</span><span class="p">))</span> <span class="o">+</span> <span class="mi">2</span><span class="p">,</span> <span class="n">ny</span><span class="p">)</span>
+
+    <span class="c1"># Ensure minimum dimensions</span>
+    <span class="n">c1</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">nx</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">c1</span><span class="p">,</span> <span class="n">c0</span> <span class="o">+</span> <span class="mi">2</span><span class="p">))</span>
+    <span class="n">r1</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">ny</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">r1</span><span class="p">,</span> <span class="n">r0</span> <span class="o">+</span> <span class="mi">2</span><span class="p">))</span>
+
+    <span class="c1"># --------------------------------------------------</span>
+    <span class="c1"># 2. Map to original HDF5 orientation</span>
+    <span class="c1"># --------------------------------------------------</span>
+
+    <span class="n">read_r0</span> <span class="o">=</span> <span class="n">ny</span> <span class="o">-</span> <span class="n">r1</span> <span class="k">if</span> <span class="n">flip_y</span> <span class="k">else</span> <span class="n">r0</span>
+    <span class="n">read_r1</span> <span class="o">=</span> <span class="n">ny</span> <span class="o">-</span> <span class="n">r0</span> <span class="k">if</span> <span class="n">flip_y</span> <span class="k">else</span> <span class="n">r1</span>
+
+    <span class="n">read_c0</span> <span class="o">=</span> <span class="n">nx</span> <span class="o">-</span> <span class="n">c1</span> <span class="k">if</span> <span class="n">flip_x</span> <span class="k">else</span> <span class="n">c0</span>
+    <span class="n">read_c1</span> <span class="o">=</span> <span class="n">nx</span> <span class="o">-</span> <span class="n">c0</span> <span class="k">if</span> <span class="n">flip_x</span> <span class="k">else</span> <span class="n">c1</span>
+
+    <span class="c1"># --------------------------------------------------</span>
+    <span class="c1"># 3. Read only required HDF5 window</span>
+    <span class="c1"># --------------------------------------------------</span>
+
+    <span class="k">with</span> <span class="n">tables</span><span class="o">.</span><span class="n">open_file</span><span class="p">(</span><span class="n">inFile</span><span class="p">,</span> <span class="s1">&#39;r&#39;</span><span class="p">)</span> <span class="k">as</span> <span class="n">h5</span><span class="p">:</span>
+
+        <span class="n">node</span> <span class="o">=</span> <span class="n">h5</span><span class="o">.</span><span class="n">get_node</span><span class="p">(</span><span class="n">incidence_path</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>
+
+            <span class="n">data</span> <span class="o">=</span> <span class="n">node</span><span class="p">[</span>
+                <span class="mi">0</span><span class="p">,</span>
+                <span class="n">read_r0</span><span class="p">:</span><span class="n">read_r1</span><span class="p">,</span>
+                <span class="n">read_c0</span><span class="p">:</span><span class="n">read_c1</span>
+            <span class="p">]</span>
+
+        <span class="k">else</span><span class="p">:</span>
+
+            <span class="n">data</span> <span class="o">=</span> <span class="n">node</span><span class="p">[</span>
+                <span class="n">read_r0</span><span class="p">:</span><span class="n">read_r1</span><span class="p">,</span>
+                <span class="n">read_c0</span><span class="p">:</span><span class="n">read_c1</span>
+            <span class="p">]</span>
+
+        <span class="n">data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+
+    <span class="c1"># Restore orientation</span>
+    <span class="k">if</span> <span class="n">flip_y</span><span class="p">:</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flipud</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">flip_x</span><span class="p">:</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">fliplr</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+
+    <span class="c1"># --------------------------------------------------</span>
+    <span class="c1"># 4. Calculate fractional source indices</span>
+    <span class="c1"># --------------------------------------------------</span>
+
+    <span class="n">x_indices</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="p">(</span><span class="n">xcoords</span> <span class="o">-</span> <span class="n">orig_x0</span><span class="p">)</span> <span class="o">/</span> <span class="n">dx</span> <span class="o">-</span> <span class="n">c0</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+
+    <span class="n">y_indices</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="p">(</span><span class="n">ycoords</span> <span class="o">-</span> <span class="n">orig_y0</span><span class="p">)</span> <span class="o">/</span> <span class="n">dy</span> <span class="o">-</span> <span class="n">r0</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+
+    <span class="c1"># --------------------------------------------------</span>
+    <span class="c1"># 5. Bilinear interpolation</span>
+    <span class="c1"># --------------------------------------------------</span>
+
+    <span class="n">block</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span>
+        <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ycoords</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">xcoords</span><span class="p">)),</span>
+        <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Only one row of interpolation coordinates in memory</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">yi</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">y_indices</span><span class="p">):</span>
+
+        <span class="n">coordinates</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span>
+            <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">x_indices</span><span class="p">)),</span>
+            <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span>
+        <span class="p">)</span>
+
+        <span class="n">coordinates</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">yi</span>
+        <span class="n">coordinates</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="n">x_indices</span>
+
+        <span class="n">map_coordinates</span><span class="p">(</span>
+            <span class="n">data</span><span class="p">,</span>
+            <span class="n">coordinates</span><span class="p">,</span>
+            <span class="n">output</span><span class="o">=</span><span class="n">block</span><span class="p">[</span><span class="n">i</span><span class="p">],</span>
+            <span class="n">order</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+            <span class="n">mode</span><span class="o">=</span><span class="s1">&#39;constant&#39;</span><span class="p">,</span>
+            <span class="n">cval</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+            <span class="n">prefilter</span><span class="o">=</span><span class="kc">False</span>
+        <span class="p">)</span>
+
+    <span class="c1"># --------------------------------------------------</span>
+    <span class="c1"># 6. Multilooking</span>
+    <span class="c1"># --------------------------------------------------</span>
+
+    <span class="n">rows</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">ycoords</span><span class="p">)</span> <span class="o">//</span> <span class="n">azlks</span>
+    <span class="n">cols</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">xcoords</span><span class="p">)</span> <span class="o">//</span> <span class="n">rglks</span>
+
+    <span class="n">block</span> <span class="o">=</span> <span class="n">block</span><span class="p">[</span>
+        <span class="p">:</span><span class="n">rows</span> <span class="o">*</span> <span class="n">azlks</span><span class="p">,</span>
+        <span class="p">:</span><span class="n">cols</span> <span class="o">*</span> <span class="n">rglks</span>
+    <span class="p">]</span>
+
+    <span class="n">block</span> <span class="o">=</span> <span class="n">block</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span>
+        <span class="n">rows</span><span class="p">,</span>
+        <span class="n">azlks</span><span class="p">,</span>
+        <span class="n">cols</span><span class="p">,</span>
+        <span class="n">rglks</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Float32 accumulation</span>
+    <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">invalid</span><span class="o">=</span><span class="s1">&#39;ignore&#39;</span><span class="p">):</span>
+
+        <span class="n">block</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span>
+            <span class="n">block</span><span class="p">,</span>
+            <span class="n">axis</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span>
+            <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span>
+        <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">row_start</span><span class="p">,</span> <span class="n">block</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">nisar_gcov</span><span class="p">(</span><span class="n">matrix_type</span><span class="p">,</span> <span class="n">inFile</span><span class="p">,</span> <span class="n">inFolder</span><span class="p">,</span> <span class="n">base_path</span><span class="p">,</span> <span class="n">azlks</span><span class="p">,</span> <span class="n">rglks</span><span class="p">,</span> <span class="n">max_workers</span><span class="p">,</span>
@@ -1147,15 +1948,274 @@
         <span class="n">clip</span><span class="o">=</span><span class="n">clip</span><span class="p">,</span>
         <span class="n">progress_callback</span><span class="o">=</span><span class="n">progress_callback</span>
     <span class="p">)</span>        
+ 
+<div class="viewcode-block" id="import_nisar_rslc">
+<a class="viewcode-back" href="../../../files/sensors/nisar.html#polsartools.import_nisar_rslc">[docs]</a>
+<span class="nd">@time_it</span>  
+<span class="k">def</span><span class="w"> </span><span class="nf">import_nisar_rslc</span><span class="p">(</span><span class="n">inFile</span><span class="p">,</span> <span class="n">mat</span><span class="o">=</span><span class="s1">&#39;T3&#39;</span><span class="p">,</span> <span class="n">azlks</span><span class="o">=</span><span class="mi">22</span><span class="p">,</span><span class="n">rglks</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="c1">#inc=False,</span>
+               <span class="n">fmt</span><span class="o">=</span><span class="s1">&#39;tif&#39;</span><span class="p">,</span> <span class="n">cog</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">ovr</span> <span class="o">=</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">16</span><span class="p">],</span> <span class="n">comp</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+              <span class="n">out_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+              <span class="n">recip</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+               <span class="n">max_workers</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">progress_callback</span><span class="o">=</span><span class="kc">None</span> <span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Extracts the C2 (for dual-pol), S2/C3/T3 (for full-pol) matrix elements from a NISAR RSLC HDF5 file </span>
+<span class="sd">    and saves them into respective binary files.</span>
+<span class="sd">    </span>
+<span class="sd">    Example:</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import_nisar_rslc(&quot;path_to_file.h5&quot;, azlks=30, rglks=15)</span>
+<span class="sd">    This will extract the C2 (for dual-pol), S2/C3/T3 (for full-pol) matrix elements from the specified NISAR RSLC file </span>
+<span class="sd">    and save them in the respective folders.</span>
+<span class="sd">    </span>
+<span class="sd">    Parameters:</span>
+<span class="sd">    -----------</span>
+<span class="sd">    inFile : str</span>
+<span class="sd">        The path to the NISAR RSLC HDF5 file containing the radar data.</span>
+
+<span class="sd">    mat : str, optional (default = &#39;T3&#39; or &#39;C2)</span>
+<span class="sd">        Type of matrix to extract. Valid options for Full-pol: &#39;S2&#39;,  &#39;C4, &#39;C3&#39;, &#39;T4&#39;, </span>
+<span class="sd">        &#39;T3&#39;, &#39;C2HX&#39;, &#39;C2VX&#39;, &#39;C2HV&#39;,&#39;T2HV&#39;, &#39;M4&#39; and Dual-pol: &#39;Sxy&#39;,&#39;C2&#39;.</span>
+
+<span class="sd">    azlks : int, optional (default=3)</span>
+<span class="sd">        The number of azimuth looks for multi-looking. </span>
+
+<span class="sd">    rglks : int, optional (default=3)</span>
+<span class="sd">        The number of range looks for multi-looking. </span>
+<span class="sd">    </span>
+<span class="sd">    fmt : {&#39;tif&#39;, &#39;bin&#39;}, optional (default=&#39;tif&#39;)</span>
+<span class="sd">        Output format:</span>
+<span class="sd">        - &#39;tif&#39;: GeoTIFF </span>
+<span class="sd">        - &#39;bin&#39;: Raw binary format</span>
+
+<span class="sd">    cog : bool, optional (default=False)</span>
+<span class="sd">        If True, outputs will be saved as Cloud Optimized GeoTIFFs with internal tiling and overviews.</span>
+
+<span class="sd">    ovr : list of int, optional (default=[2, 4, 8, 16])</span>
+<span class="sd">        Overview levels for COG generation. Ignored if cog=False.</span>
+
+<span class="sd">    comp : bool, optional (default=False)</span>
+<span class="sd">        If True, applies LZW compression to GeoTIFF outputs.</span>
+
+<span class="sd">    out_dir : str or None, optional (default=None)</span>
+<span class="sd">        Directory to save output files. If None, a folder named after the matrix type will be created</span>
+<span class="sd">        in the same location as the input file.</span>
+<span class="sd">        </span>
+<span class="sd">    recip : bool, optional (default=False)</span>
+<span class="sd">        If True, scattering matrix reciprocal symmetry is applied, i.e, S_HV = S_VH.</span>
+
+
+<span class="sd">    &quot;&quot;&quot;</span>
     
+    <span class="n">freq_band</span><span class="p">,</span><span class="n">listOfPolarizations</span> <span class="o">=</span> <span class="n">rslc_meta</span><span class="p">(</span><span class="n">inFile</span><span class="p">)</span>
+    <span class="n">nchannels</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">listOfPolarizations</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Detected </span><span class="si">{</span><span class="n">freq_band</span><span class="si">}</span><span class="s2">-band </span><span class="si">{</span><span class="n">listOfPolarizations</span><span class="si">}</span><span class="s2"> &quot;</span><span class="p">)</span>
+    
+    <span class="n">inFolder</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">inFile</span><span class="p">)</span>   
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">inFolder</span><span class="p">:</span>
+        <span class="n">inFolder</span> <span class="o">=</span> <span class="s2">&quot;.&quot;</span>
+        
+    <span class="k">with</span> <span class="n">tables</span><span class="o">.</span><span class="n">open_file</span><span class="p">(</span><span class="n">inFile</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;r&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">h5</span><span class="p">:</span>
+        <span class="n">base_path</span> <span class="o">=</span> <span class="n">get_rslc_path</span><span class="p">(</span><span class="n">h5</span><span class="p">,</span> <span class="n">freq_band</span><span class="p">)</span>
+        <span class="n">h5</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+    <span class="n">start_x</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">start_y</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">xres</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="n">yres</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="n">projection</span> <span class="o">=</span> <span class="mi">4326</span>
+    <span class="k">if</span> <span class="n">nchannels</span><span class="o">==</span><span class="mi">2</span><span class="p">:</span>    
+        <span class="n">nisar_dp</span><span class="p">(</span><span class="n">mat</span><span class="p">,</span><span class="n">inFile</span><span class="p">,</span> <span class="n">inFolder</span><span class="p">,</span> <span class="n">base_path</span><span class="p">,</span> <span class="n">azlks</span><span class="p">,</span> <span class="n">rglks</span><span class="p">,</span> <span class="n">recip</span><span class="p">,</span> <span class="n">max_workers</span><span class="p">,</span>
+            <span class="n">start_x</span><span class="p">,</span> <span class="n">start_y</span><span class="p">,</span> <span class="n">xres</span><span class="p">,</span> <span class="n">yres</span><span class="p">,</span> <span class="n">projection</span><span class="p">,</span> <span class="n">fmt</span><span class="p">,</span> <span class="n">cog</span><span class="p">,</span> <span class="n">ovr</span><span class="p">,</span> <span class="n">comp</span><span class="p">,</span>
+            <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">listOfPolarizations</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">,</span> <span class="n">progress_callback</span><span class="o">=</span><span class="n">progress_callback</span><span class="p">)</span>   
+        
+
+    <span class="k">elif</span> <span class="n">nchannels</span><span class="o">==</span><span class="mi">4</span><span class="p">:</span>
+        <span class="n">nisar_fp</span><span class="p">(</span><span class="n">mat</span><span class="p">,</span> <span class="n">inFile</span><span class="p">,</span> <span class="n">inFolder</span><span class="p">,</span> <span class="n">base_path</span><span class="p">,</span> <span class="n">azlks</span><span class="p">,</span> <span class="n">rglks</span><span class="p">,</span> <span class="n">recip</span><span class="p">,</span> <span class="n">max_workers</span><span class="p">,</span>
+        <span class="n">start_x</span><span class="p">,</span> <span class="n">start_y</span><span class="p">,</span> <span class="n">xres</span><span class="p">,</span> <span class="n">yres</span><span class="p">,</span> <span class="n">projection</span><span class="p">,</span> <span class="n">fmt</span><span class="p">,</span> <span class="n">cog</span><span class="p">,</span> <span class="n">ovr</span><span class="p">,</span> <span class="n">comp</span><span class="p">,</span>
+        <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">,</span> <span class="n">progress_callback</span><span class="o">=</span><span class="n">progress_callback</span><span class="p">)</span></div>
+
+
+ 
+<div class="viewcode-block" id="import_nisar_gslc">
+<a class="viewcode-back" href="../../../files/sensors/nisar.html#polsartools.import_nisar_gslc">[docs]</a>
+<span class="nd">@time_it</span> 
+<span class="k">def</span><span class="w"> </span><span class="nf">import_nisar_gslc</span><span class="p">(</span><span class="n">inFile</span><span class="p">,</span> <span class="n">mat</span><span class="o">=</span><span class="s1">&#39;T3&#39;</span><span class="p">,</span> <span class="n">azlks</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">rglks</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">inc</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span><span class="n">clip</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+            <span class="n">clip_crs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+            <span class="n">clip_mode</span><span class="o">=</span><span class="s1">&#39;crop&#39;</span><span class="p">,</span><span class="n">fmt</span><span class="o">=</span><span class="s1">&#39;tif&#39;</span><span class="p">,</span>
+             <span class="n">cog</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span><span class="n">ovr</span> <span class="o">=</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">16</span><span class="p">],</span><span class="n">comp</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+             <span class="n">out_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+             <span class="n">recip</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+            <span class="n">max_workers</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> 
+            <span class="n">progress_callback</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Extracts the C2 matrix elements (C11, C22, and C12) from a NISAR GSLC HDF5 file </span>
+<span class="sd">    and saves them into respective binary files.</span>
+
+<span class="sd">    Example:</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; import_nisar_gslc(&quot;path_to_file.h5&quot;, azlks=30, rglks=15)</span>
+<span class="sd">    This will extract the C2 matrix elements from the dual-pol NISAR GSLC file </span>
+<span class="sd">    and save them in the &#39;C2&#39; folder. or for full-pol &#39;T3&#39;</span>
+<span class="sd">    </span>
+<span class="sd">    Parameters:</span>
+<span class="sd">    -----------</span>
+<span class="sd">    inFile : str</span>
+<span class="sd">        The path to the NISAR GSLC HDF5 file containing the radar data.</span>
+
+<span class="sd">    mat : str, optional (default = &#39;C2&#39; for Dual-pol, &#39;T3&#39; for Full-pol)</span>
+<span class="sd">        Type of matrix to extract. Valid options for Full-pol: &#39;S2&#39;,  &#39;C4, &#39;C3&#39;, &#39;T4&#39;, </span>
+<span class="sd">        &#39;T3&#39;, &#39;C2HX&#39;, &#39;C2VX&#39;, &#39;C2HV&#39;,&#39;T2HV&#39;,&#39;M4&#39; and Dual-pol: &#39;Sxy&#39;,&#39;C2&#39;.</span>
+
+<span class="sd">    azlks : int, optional (default=3)</span>
+<span class="sd">        The number of azimuth looks for multi-looking. </span>
+
+<span class="sd">    rglks : int, optional (default=3)</span>
+<span class="sd">        The number of range looks for multi-looking. </span>
+
+<span class="sd">    inc : bool, optional (default=False)</span>
+<span class="sd">        If True, extracts the incidence angle data and saves it as a GeoTIFF (.tif).</span>
+
+<span class="sd">    clip : str, os.PathLike, tuple, list, or None, optional (default=None)</span>
+<span class="sd">        Defines the Area of Interest (AOI) for clipping output rasters.</span>
+<span class="sd">        Accepts a vector file path (Shapefile, GeoPackage, GeoJSON) or</span>
+<span class="sd">        a bounding box (xmin, ymin, xmax, ymax). Vector files must have</span>
+<span class="sd">        a valid CRS. If None, the entire raster is processed.</span>
+
+<span class="sd">    clip_crs : int or None, optional (default=None)</span>
+<span class="sd">        EPSG code of the bounding box CRS. Required when clip is a</span>
+<span class="sd">        bounding box. For vector inputs, the CRS is read automatically.</span>
+
+<span class="sd">    clip_mode : {&#39;crop&#39;, &#39;mask&#39;}, optional (default=&#39;crop&#39;)</span>
+<span class="sd">        Clipping method:</span>
+<span class="sd">        - &#39;crop&#39;: Crops the raster to the AOI bounding extent.</span>
+<span class="sd">        - &#39;mask&#39;: Masks pixels outside the AOI while preserving the</span>
+<span class="sd">        raster dimensions and georeferencing.</span>
+
+<span class="sd">    fmt : {&#39;tif&#39;, &#39;bin&#39;}, optional (default=&#39;tif&#39;)</span>
+<span class="sd">        Output format:</span>
+<span class="sd">        - &#39;tif&#39;: GeoTIFF with georeferencing</span>
+<span class="sd">        - &#39;bin&#39;: Raw binary format</span>
+
+<span class="sd">    cog : bool, optional (default=False)</span>
+<span class="sd">        If True, outputs will be saved as Cloud Optimized GeoTIFFs with internal tiling and overviews.</span>
+
+<span class="sd">    ovr : list of int, optional (default=[2, 4, 8, 16])</span>
+<span class="sd">        Overview levels for COG generation. Ignored if cog=False.</span>
+
+<span class="sd">    comp : bool, optional (default=False)</span>
+<span class="sd">        If True, applies LZW compression to GeoTIFF outputs.</span>
+
+<span class="sd">    out_dir : str or None, optional (default=None)</span>
+<span class="sd">        Directory to save output files. If None, a folder named after the matrix type will be created</span>
+<span class="sd">        in the same location as the input file.</span>
+<span class="sd">        </span>
+<span class="sd">    recip : bool, optional (default=False)</span>
+<span class="sd">        If True, scattering matrix reciprocal symmetry is applied, i.e, S_HV = S_VH.</span>
+
+
+<span class="sd">    &quot;&quot;&quot;</span>
+        
+    
+    <span class="c1"># freq_band,listOfPolarizations, xres, yres, projection = gslc_meta(inFile)</span>
+    <span class="n">freq_band</span><span class="p">,</span><span class="n">listOfPolarizations</span><span class="p">,</span> <span class="n">xres</span><span class="p">,</span> <span class="n">yres</span><span class="p">,</span> <span class="n">projection</span><span class="p">,</span> <span class="n">numberofcovarianceTerms</span> <span class="o">=</span> <span class="n">get_geo_meta</span><span class="p">(</span><span class="n">inFile</span><span class="p">)</span>
+    <span class="n">nchannels</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">listOfPolarizations</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Detected </span><span class="si">{</span><span class="n">freq_band</span><span class="si">}</span><span class="s2">-band polarization channels: </span><span class="si">{</span><span class="n">listOfPolarizations</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="n">inshape</span><span class="p">,</span> <span class="n">outshape</span><span class="p">,</span> <span class="n">start_x</span><span class="p">,</span> <span class="n">start_y</span><span class="p">,</span> <span class="n">xcoords</span><span class="p">,</span><span class="n">ycoords</span> <span class="o">=</span> <span class="n">get_geo_info</span><span class="p">(</span><span class="n">inFile</span><span class="p">,</span> <span class="n">azlks</span><span class="p">,</span> <span class="n">rglks</span><span class="p">)</span>
+
+    <span class="c1"># Prepare clipping window</span>
+    <span class="n">clip_window</span> <span class="o">=</span> <span class="n">prepare_clip_window</span><span class="p">(</span>
+        <span class="n">clip</span><span class="p">,</span>
+        <span class="n">clip_crs</span><span class="p">,</span>
+        <span class="n">projection</span><span class="p">,</span>
+        <span class="n">xcoords</span><span class="p">,</span>
+        <span class="n">ycoords</span><span class="p">,</span>
+        <span class="n">azlks</span><span class="p">,</span>
+        <span class="n">rglks</span>
+    <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">clip_window</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+
+        <span class="n">x0</span><span class="p">,</span> <span class="n">x1</span><span class="p">,</span> <span class="n">y0</span><span class="p">,</span> <span class="n">y1</span> <span class="o">=</span> <span class="n">clip_window</span>
+
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;AOI pixel window:&quot;</span><span class="p">,</span> <span class="n">clip_window</span><span class="p">)</span>
+
+        <span class="nb">print</span><span class="p">(</span>
+            <span class="s2">&quot;AOI dimensions:&quot;</span><span class="p">,</span>
+            <span class="n">x1</span> <span class="o">-</span> <span class="n">x0</span><span class="p">,</span>
+            <span class="s2">&quot;x&quot;</span><span class="p">,</span>
+            <span class="n">y1</span> <span class="o">-</span> <span class="n">y0</span>
+        <span class="p">)</span>
+
+
+    <span class="c1"># print(projection,start_x,start_y,xres,yres,inshape,outshape)</span>
+    <span class="c1"># print(min(ycoords),max(ycoords), min(ycoords)+np.abs(yres)*(inshape[1]-1))</span>
+    
+    <span class="n">inFolder</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">inFile</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">&quot;.&quot;</span>
+
+    <span class="n">base_name</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">inFile</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;.h5&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+
+    <span class="k">if</span> <span class="n">out_dir</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">out_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">inFolder</span><span class="p">,</span> <span class="n">base_name</span><span class="p">)</span>
+
+    <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">out_dir</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    
+    <span class="n">base_path</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">&#39;/science/</span><span class="si">{</span><span class="n">freq_band</span><span class="si">}</span><span class="s1">SAR/GSLC/grids/frequencyA&#39;</span>
+    
+    <span class="k">if</span> <span class="n">nchannels</span><span class="o">==</span><span class="mi">2</span><span class="p">:</span>
+        <span class="c1"># print(&quot;Dual-Pol data detected.&quot;,mat)</span>
+        <span class="n">nisar_dp</span><span class="p">(</span><span class="n">mat</span><span class="p">,</span><span class="n">inFile</span><span class="p">,</span> <span class="n">inFolder</span><span class="p">,</span> <span class="n">base_path</span><span class="p">,</span> <span class="n">azlks</span><span class="p">,</span> <span class="n">rglks</span><span class="p">,</span> <span class="n">recip</span><span class="p">,</span> <span class="n">max_workers</span><span class="p">,</span>
+                 <span class="n">start_x</span><span class="p">,</span> <span class="n">start_y</span><span class="p">,</span> <span class="n">xres</span><span class="p">,</span> <span class="n">yres</span><span class="p">,</span> <span class="n">projection</span><span class="p">,</span> <span class="n">fmt</span><span class="p">,</span> <span class="n">cog</span><span class="p">,</span> <span class="n">ovr</span><span class="p">,</span> <span class="n">comp</span><span class="p">,</span>
+                 <span class="n">inshape</span><span class="p">,</span> <span class="n">outshape</span><span class="p">,</span> <span class="n">listOfPolarizations</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">,</span> 
+                 <span class="n">clip_window</span><span class="o">=</span><span class="n">clip_window</span><span class="p">,</span> <span class="n">clip_mode</span><span class="o">=</span><span class="n">clip_mode</span><span class="p">,</span> <span class="n">clip</span><span class="o">=</span><span class="n">clip</span><span class="p">,</span>
+                <span class="n">progress_callback</span><span class="o">=</span><span class="n">progress_callback</span><span class="p">)</span>
+        
+                
+    <span class="k">elif</span> <span class="n">nchannels</span><span class="o">==</span><span class="mi">4</span><span class="p">:</span>
+        <span class="n">nisar_fp</span><span class="p">(</span><span class="n">mat</span><span class="p">,</span> <span class="n">inFile</span><span class="p">,</span> <span class="n">inFolder</span><span class="p">,</span> <span class="n">base_path</span><span class="p">,</span> <span class="n">azlks</span><span class="p">,</span> <span class="n">rglks</span><span class="p">,</span> <span class="n">recip</span><span class="p">,</span> <span class="n">max_workers</span><span class="p">,</span>
+        <span class="n">start_x</span><span class="p">,</span> <span class="n">start_y</span><span class="p">,</span> <span class="n">xres</span><span class="p">,</span> <span class="n">yres</span><span class="p">,</span> <span class="n">projection</span><span class="p">,</span> <span class="n">fmt</span><span class="p">,</span> <span class="n">cog</span><span class="p">,</span> <span class="n">ovr</span><span class="p">,</span> <span class="n">comp</span><span class="p">,</span>
+        <span class="n">inshape</span><span class="p">,</span> <span class="n">outshape</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">,</span> 
+        <span class="n">clip_window</span><span class="o">=</span><span class="n">clip_window</span><span class="p">,</span> <span class="n">clip_mode</span><span class="o">=</span><span class="n">clip_mode</span><span class="p">,</span> <span class="n">clip</span><span class="o">=</span><span class="n">clip</span><span class="p">,</span>
+        <span class="n">progress_callback</span><span class="o">=</span><span class="n">progress_callback</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">inc</span><span class="p">:</span>
+
+        <span class="n">nisar_incidence_angle</span><span class="p">(</span>
+            <span class="n">inFile</span><span class="o">=</span><span class="n">inFile</span><span class="p">,</span>
+            <span class="n">product_type</span><span class="o">=</span><span class="s1">&#39;GSLC&#39;</span><span class="p">,</span>
+            <span class="n">freq_band</span><span class="o">=</span><span class="n">freq_band</span><span class="p">,</span>
+            <span class="n">output_dir</span><span class="o">=</span><span class="n">out_dir</span><span class="p">,</span>
+            <span class="n">xcoords</span><span class="o">=</span><span class="n">xcoords</span><span class="p">,</span>
+            <span class="n">ycoords</span><span class="o">=</span><span class="n">ycoords</span><span class="p">,</span>
+            <span class="n">outshape</span><span class="o">=</span><span class="n">outshape</span><span class="p">,</span>
+            <span class="n">projection</span><span class="o">=</span><span class="n">projection</span><span class="p">,</span>
+            <span class="n">start_x</span><span class="o">=</span><span class="n">start_x</span><span class="p">,</span>
+            <span class="n">start_y</span><span class="o">=</span><span class="n">start_y</span><span class="p">,</span>
+            <span class="n">xres</span><span class="o">=</span><span class="n">xres</span><span class="p">,</span>
+            <span class="n">yres</span><span class="o">=</span><span class="n">yres</span><span class="p">,</span>
+            <span class="n">azlks</span><span class="o">=</span><span class="n">azlks</span><span class="p">,</span>
+            <span class="n">rglks</span><span class="o">=</span><span class="n">rglks</span><span class="p">,</span>
+            <span class="n">fmt</span><span class="o">=</span><span class="n">fmt</span><span class="p">,</span>
+            <span class="n">clip_window</span><span class="o">=</span><span class="n">clip_window</span><span class="p">,</span>
+            <span class="n">clip_mode</span><span class="o">=</span><span class="n">clip_mode</span><span class="p">,</span>
+            <span class="n">clip</span><span class="o">=</span><span class="n">clip</span><span class="p">,</span>
+            <span class="n">progress_callback</span><span class="o">=</span><span class="n">progress_callback</span><span class="p">,</span>
+            <span class="n">block_rows</span><span class="o">=</span><span class="mi">64</span>
+        <span class="p">)</span></div>
+
+
+
+  
 <div class="viewcode-block" id="import_nisar_gcov">
 <a class="viewcode-back" href="../../../files/sensors/nisar.html#polsartools.import_nisar_gcov">[docs]</a>
 <span class="nd">@time_it</span> 
-<span class="k">def</span><span class="w"> </span><span class="nf">import_nisar_gcov</span><span class="p">(</span><span class="n">inFile</span><span class="p">,</span> <span class="n">azlks</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">rglks</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">bsc</span><span class="o">=</span><span class="s1">&#39;sigma0&#39;</span><span class="p">,</span><span class="n">fmt</span><span class="o">=</span><span class="s1">&#39;tif&#39;</span><span class="p">,</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">import_nisar_gcov</span><span class="p">(</span><span class="n">inFile</span><span class="p">,</span> <span class="n">azlks</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">rglks</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">bsc</span><span class="o">=</span><span class="s1">&#39;sigma0&#39;</span><span class="p">,</span><span class="n">inc</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span><span class="n">clip</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+            <span class="n">clip_crs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">clip_mode</span><span class="o">=</span><span class="s1">&#39;crop&#39;</span><span class="p">,</span><span class="n">fmt</span><span class="o">=</span><span class="s1">&#39;tif&#39;</span><span class="p">,</span>
              <span class="n">cog</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span><span class="n">ovr</span> <span class="o">=</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">16</span><span class="p">],</span><span class="n">comp</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
              <span class="n">out_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-            <span class="n">max_workers</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span><span class="n">clip</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-            <span class="n">clip_crs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">clip_mode</span><span class="o">=</span><span class="s1">&#39;crop&#39;</span><span class="p">,</span>
+            <span class="n">max_workers</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
             <span class="n">progress_callback</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Extracts the backscatter intensity elements from a NISAR GCOV HDF5 file and saves them into respective tif/binar files.</span>
@@ -1183,6 +2243,26 @@
 <span class="sd">        Backscatter type to extract. Valid options are:</span>
 <span class="sd">        - &#39;sigma0&#39;: Sigma nought backscatter</span>
 <span class="sd">        - &#39;gamma0&#39;: Gamma nought backscatter</span>
+
+<span class="sd">    inc : bool, optional (default=False)</span>
+<span class="sd">        If True, extracts the incidence angle data and saves it as a GeoTIFF (.tif).</span>
+
+<span class="sd">    clip : str, os.PathLike, tuple, list, or None, optional (default=None)</span>
+<span class="sd">        Defines the Area of Interest (AOI) for clipping output rasters.</span>
+<span class="sd">        Accepts a vector file path (Shapefile, GeoPackage, GeoJSON) or</span>
+<span class="sd">        a bounding box (xmin, ymin, xmax, ymax). Vector files must have</span>
+<span class="sd">        a valid CRS. If None, the entire raster is processed.</span>
+
+<span class="sd">    clip_crs : int or None, optional (default=None)</span>
+<span class="sd">        EPSG code of the bounding box CRS. Required when clip is a</span>
+<span class="sd">        bounding box. For vector inputs, the CRS is read automatically.</span>
+
+<span class="sd">    clip_mode : {&#39;crop&#39;, &#39;mask&#39;}, optional (default=&#39;crop&#39;)</span>
+<span class="sd">        Clipping method:</span>
+<span class="sd">        - &#39;crop&#39;: Crops the raster to the AOI bounding extent.</span>
+<span class="sd">        - &#39;mask&#39;: Masks pixels outside the AOI while preserving the</span>
+<span class="sd">        raster dimensions and georeferencing.</span>
+
 <span class="sd">    fmt : {&#39;tif&#39;, &#39;bin&#39;}, optional (default=&#39;tif&#39;)</span>
 <span class="sd">        Output format:</span>
 <span class="sd">        - &#39;tif&#39;: GeoTIFF with georeferencing</span>
@@ -1233,10 +2313,6 @@
 
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Selected backscatter type: </span><span class="si">{</span><span class="n">backscatter_type</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 
-
-
-
-
     <span class="n">inshape</span><span class="p">,</span> <span class="n">outshape</span><span class="p">,</span> <span class="n">start_x</span><span class="p">,</span> <span class="n">start_y</span><span class="p">,</span> <span class="n">xcoords</span><span class="p">,</span><span class="n">ycoords</span> <span class="o">=</span> <span class="n">get_geo_info</span><span class="p">(</span><span class="n">inFile</span><span class="p">,</span> <span class="n">azlks</span><span class="p">,</span> <span class="n">rglks</span><span class="p">)</span>
 
     <span class="n">clip_window</span> <span class="o">=</span> <span class="n">prepare_clip_window</span><span class="p">(</span>
@@ -1253,11 +2329,17 @@
 
         <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;AOI pixel window:&quot;</span><span class="p">,</span> <span class="n">clip_window</span><span class="p">)</span>
 
-    <span class="n">inFolder</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">inFile</span><span class="p">)</span>   
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">inFolder</span><span class="p">:</span>
-        <span class="n">inFolder</span> <span class="o">=</span> <span class="s2">&quot;.&quot;</span>
-    
+    <span class="n">inFolder</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">inFile</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">&quot;.&quot;</span>
+
+    <span class="n">base_name</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">inFile</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;.h5&#39;</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+
+    <span class="k">if</span> <span class="n">out_dir</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">out_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">inFolder</span><span class="p">,</span> <span class="n">base_name</span><span class="p">)</span>
+
+    <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">out_dir</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
     <span class="n">base_path</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">&#39;/science/</span><span class="si">{</span><span class="n">freq_band</span><span class="si">}</span><span class="s1">SAR/GCOV/grids/frequencyA&#39;</span>
+
 
     <span class="n">listOfCovarianceTerms</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">base_path</span><span class="si">}</span><span class="s2">/listOfCovarianceTerms&quot;</span>
 
@@ -1272,12 +2354,38 @@
         <span class="n">mat</span><span class="o">=</span><span class="s1">&#39;C4&#39;</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">raise</span><span class="p">(</span><span class="s1">&#39;Invalid number of channels!!&#39;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">out_dir</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">out_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">inFolder</span><span class="p">,</span> <span class="n">mat</span><span class="p">)</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">out_dir</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">nisar_gcov</span><span class="p">(</span><span class="n">mat</span><span class="p">,</span><span class="n">inFile</span><span class="p">,</span> <span class="n">inFolder</span><span class="p">,</span> <span class="n">base_path</span><span class="p">,</span> <span class="n">azlks</span><span class="p">,</span> <span class="n">rglks</span><span class="p">,</span> <span class="n">max_workers</span><span class="p">,</span>
                 <span class="n">start_x</span><span class="p">,</span> <span class="n">start_y</span><span class="p">,</span> <span class="n">xres</span><span class="p">,</span> <span class="n">yres</span><span class="p">,</span> <span class="n">projection</span><span class="p">,</span> <span class="n">fmt</span><span class="p">,</span> <span class="n">cog</span><span class="p">,</span> <span class="n">ovr</span><span class="p">,</span> <span class="n">comp</span><span class="p">,</span>
-                <span class="n">inshape</span><span class="p">,</span> <span class="n">outshape</span><span class="p">,</span> <span class="n">listOfPolarizations</span><span class="p">,</span> <span class="n">numberofcovarianceTerms</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">,</span><span class="n">rtc_factor_path</span><span class="o">=</span><span class="n">rtc_factor_path</span><span class="p">,</span> <span class="n">clip_window</span><span class="o">=</span><span class="n">clip_window</span><span class="p">,</span>
-                <span class="n">clip_mode</span><span class="o">=</span><span class="n">clip_mode</span><span class="p">,</span>
-                <span class="n">clip</span><span class="o">=</span><span class="n">clip</span><span class="p">,</span>
-                <span class="n">progress_callback</span><span class="o">=</span><span class="n">progress_callback</span><span class="p">)</span></div>
+                <span class="n">inshape</span><span class="p">,</span> <span class="n">outshape</span><span class="p">,</span> <span class="n">listOfPolarizations</span><span class="p">,</span> <span class="n">numberofcovarianceTerms</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">,</span><span class="n">rtc_factor_path</span><span class="o">=</span><span class="n">rtc_factor_path</span><span class="p">,</span> 
+                <span class="n">clip_window</span><span class="o">=</span><span class="n">clip_window</span><span class="p">,</span>                 <span class="n">clip_mode</span><span class="o">=</span><span class="n">clip_mode</span><span class="p">,</span>                 <span class="n">clip</span><span class="o">=</span><span class="n">clip</span><span class="p">,</span>
+                <span class="n">progress_callback</span><span class="o">=</span><span class="n">progress_callback</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">inc</span><span class="p">:</span>
+        <span class="n">nisar_incidence_angle</span><span class="p">(</span>
+            <span class="n">inFile</span><span class="o">=</span><span class="n">inFile</span><span class="p">,</span>
+            <span class="n">product_type</span><span class="o">=</span><span class="s1">&#39;GCOV&#39;</span><span class="p">,</span>
+            <span class="n">freq_band</span><span class="o">=</span><span class="n">freq_band</span><span class="p">,</span>
+            <span class="n">output_dir</span><span class="o">=</span><span class="n">out_dir</span><span class="p">,</span>
+            <span class="n">xcoords</span><span class="o">=</span><span class="n">xcoords</span><span class="p">,</span>
+            <span class="n">ycoords</span><span class="o">=</span><span class="n">ycoords</span><span class="p">,</span>
+            <span class="n">outshape</span><span class="o">=</span><span class="n">outshape</span><span class="p">,</span>
+            <span class="n">projection</span><span class="o">=</span><span class="n">projection</span><span class="p">,</span>
+            <span class="n">start_x</span><span class="o">=</span><span class="n">start_x</span><span class="p">,</span>
+            <span class="n">start_y</span><span class="o">=</span><span class="n">start_y</span><span class="p">,</span>
+            <span class="n">xres</span><span class="o">=</span><span class="n">xres</span><span class="p">,</span>
+            <span class="n">yres</span><span class="o">=</span><span class="n">yres</span><span class="p">,</span>
+            <span class="n">azlks</span><span class="o">=</span><span class="n">azlks</span><span class="p">,</span>
+            <span class="n">rglks</span><span class="o">=</span><span class="n">rglks</span><span class="p">,</span>
+            <span class="n">fmt</span><span class="o">=</span><span class="n">fmt</span><span class="p">,</span>
+            <span class="n">clip_window</span><span class="o">=</span><span class="n">clip_window</span><span class="p">,</span>
+            <span class="n">clip_mode</span><span class="o">=</span><span class="n">clip_mode</span><span class="p">,</span>
+            <span class="n">clip</span><span class="o">=</span><span class="n">clip</span><span class="p">,</span>
+            <span class="n">progress_callback</span><span class="o">=</span><span class="n">progress_callback</span><span class="p">,</span>
+            <span class="n">block_rows</span><span class="o">=</span><span class="mi">64</span>
+        <span class="p">)</span></div>
+
 
 </pre></div>
 

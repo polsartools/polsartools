@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>polsartools.analysis.rgb &#8212; PolSARtools 0.12.1 documentation</title>
+    <title>polsartools.analysis.rgb &#8212; PolSARtools 0.14 documentation</title>
   
   
   
@@ -37,7 +37,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=0790524f97105ba85085" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=0790524f97105ba85085" />
 
-    <script src="../../../_static/documentation_options.js?v=c5b435e8"></script>
+    <script src="../../../_static/documentation_options.js?v=506589e9"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/polsartools/analysis/rgb';</script>
@@ -354,26 +354,120 @@
                 <article class="bd-article">
                   
   <h1>Source code for polsartools.analysis.rgb</h1><div class="highlight"><pre>
-<span></span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">polsartools.utils.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">conv2d</span><span class="p">,</span><span class="n">time_it</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">PIL</span><span class="w"> </span><span class="kn">import</span> <span class="n">Image</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">polsartools.utils.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">conv2d</span><span class="p">,</span> <span class="n">time_it</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">osgeo</span><span class="w"> </span><span class="kn">import</span> <span class="n">gdal</span>
+
 <span class="n">gdal</span><span class="o">.</span><span class="n">UseExceptions</span><span class="p">()</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">.pauli_rgb</span><span class="w"> </span><span class="kn">import</span> <span class="n">generate_rgb_png</span><span class="p">,</span> <span class="n">create_pgw</span><span class="p">,</span> <span class="n">generate_rgb_tif</span><span class="p">,</span> <span class="n">norm_data</span><span class="p">,</span> <span class="n">read_bin</span> <span class="c1">#create_prj</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.pauli_rgb</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_pgw</span><span class="p">,</span> <span class="n">norm_data</span><span class="p">,</span> <span class="n">read_bin</span>
+
 
 <span class="k">def</span><span class="w"> </span><span class="nf">ensure_array</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
-    <span class="c1"># If it&#39;s a path-like object (string or Path), read from file</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Convert a file path, NumPy array, or sequence into a float32 NumPy array.&quot;&quot;&quot;</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">)):</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">read_bin</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-    <span class="c1"># If it&#39;s already a NumPy array, just cast dtype</span>
     <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">x</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-    <span class="c1"># If it&#39;s a list or other sequence, convert to array</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
 
+
+<span class="k">def</span><span class="w"> </span><span class="nf">save_rgba_png</span><span class="p">(</span><span class="n">red</span><span class="p">,</span> <span class="n">green</span><span class="p">,</span> <span class="n">blue</span><span class="p">,</span> <span class="n">alpha</span><span class="p">,</span> <span class="n">out_png</span><span class="p">):</span>
+    <span class="n">rgba</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span>
+        <span class="p">(</span><span class="n">red</span><span class="p">,</span> <span class="n">green</span><span class="p">,</span> <span class="n">blue</span><span class="p">,</span> <span class="n">alpha</span><span class="p">),</span>
+        <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+
+    <span class="n">Image</span><span class="o">.</span><span class="n">fromarray</span><span class="p">(</span><span class="n">rgba</span><span class="p">)</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">out_png</span><span class="p">)</span>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">save_rgba_tif</span><span class="p">(</span>
+    <span class="n">red</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="n">green</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="n">blue</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="n">alpha</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+    <span class="n">georef_file</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">,</span>
+    <span class="n">out_tif</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Save a georeferenced 4-band RGBA GeoTIFF with transparency.&quot;&quot;&quot;</span>
+
+    <span class="n">ref_ds</span> <span class="o">=</span> <span class="n">gdal</span><span class="o">.</span><span class="n">Open</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">georef_file</span><span class="p">),</span> <span class="n">gdal</span><span class="o">.</span><span class="n">GA_ReadOnly</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">ref_ds</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;Could not open georeference raster: </span><span class="si">{</span><span class="n">georef_file</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="p">)</span>
+
+    <span class="n">rows</span><span class="p">,</span> <span class="n">cols</span> <span class="o">=</span> <span class="n">red</span><span class="o">.</span><span class="n">shape</span>
+
+    <span class="c1"># Validate dimensions</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">arr</span> <span class="ow">in</span> <span class="p">[</span>
+        <span class="p">(</span><span class="s2">&quot;green&quot;</span><span class="p">,</span> <span class="n">green</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">&quot;blue&quot;</span><span class="p">,</span> <span class="n">blue</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">&quot;alpha&quot;</span><span class="p">,</span> <span class="n">alpha</span><span class="p">),</span>
+    <span class="p">]:</span>
+        <span class="k">if</span> <span class="n">arr</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">cols</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> dimensions do not match red channel.&quot;</span><span class="p">)</span>
+
+    <span class="n">driver</span> <span class="o">=</span> <span class="n">gdal</span><span class="o">.</span><span class="n">GetDriverByName</span><span class="p">(</span><span class="s2">&quot;GTiff&quot;</span><span class="p">)</span>
+
+    <span class="n">dst_ds</span> <span class="o">=</span> <span class="n">driver</span><span class="o">.</span><span class="n">Create</span><span class="p">(</span>
+        <span class="n">out_tif</span><span class="p">,</span>
+        <span class="n">cols</span><span class="p">,</span>
+        <span class="n">rows</span><span class="p">,</span>
+        <span class="mi">4</span><span class="p">,</span>
+        <span class="n">gdal</span><span class="o">.</span><span class="n">GDT_Byte</span><span class="p">,</span>
+        <span class="n">options</span><span class="o">=</span><span class="p">[</span>
+            <span class="s2">&quot;COMPRESS=LZW&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;TILED=YES&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;PHOTOMETRIC=RGB&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;ALPHA=YES&quot;</span><span class="p">,</span>
+        <span class="p">],</span>
+    <span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">dst_ds</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">ref_ds</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Failed to create output GeoTIFF: </span><span class="si">{</span><span class="n">out_tif</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="c1"># Copy georeferencing information</span>
+    <span class="n">dst_ds</span><span class="o">.</span><span class="n">SetGeoTransform</span><span class="p">(</span><span class="n">ref_ds</span><span class="o">.</span><span class="n">GetGeoTransform</span><span class="p">())</span>
+
+    <span class="n">proj</span> <span class="o">=</span> <span class="n">ref_ds</span><span class="o">.</span><span class="n">GetProjection</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">proj</span><span class="p">:</span>
+        <span class="n">dst_ds</span><span class="o">.</span><span class="n">SetProjection</span><span class="p">(</span><span class="n">proj</span><span class="p">)</span>
+
+    <span class="c1"># Define RGBA bands</span>
+    <span class="n">bands_data</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">(</span><span class="n">red</span><span class="p">,</span> <span class="n">gdal</span><span class="o">.</span><span class="n">GCI_RedBand</span><span class="p">),</span>
+        <span class="p">(</span><span class="n">green</span><span class="p">,</span> <span class="n">gdal</span><span class="o">.</span><span class="n">GCI_GreenBand</span><span class="p">),</span>
+        <span class="p">(</span><span class="n">blue</span><span class="p">,</span> <span class="n">gdal</span><span class="o">.</span><span class="n">GCI_BlueBand</span><span class="p">),</span>
+        <span class="p">(</span><span class="n">alpha</span><span class="p">,</span> <span class="n">gdal</span><span class="o">.</span><span class="n">GCI_AlphaBand</span><span class="p">),</span>
+    <span class="p">]</span>
+
+    <span class="k">for</span> <span class="n">band_idx</span><span class="p">,</span> <span class="p">(</span><span class="n">arr</span><span class="p">,</span> <span class="n">interp</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">bands_data</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+
+        <span class="n">band</span> <span class="o">=</span> <span class="n">dst_ds</span><span class="o">.</span><span class="n">GetRasterBand</span><span class="p">(</span><span class="n">band_idx</span><span class="p">)</span>
+
+        <span class="c1"># Set band interpretation</span>
+        <span class="n">band</span><span class="o">.</span><span class="n">SetColorInterpretation</span><span class="p">(</span><span class="n">interp</span><span class="p">)</span>
+
+        <span class="c1"># Write pixel values</span>
+        <span class="n">band</span><span class="o">.</span><span class="n">WriteArray</span><span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">arr</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+        <span class="p">)</span>
+
+        <span class="n">band</span><span class="o">.</span><span class="n">FlushCache</span><span class="p">()</span>
+
+    <span class="c1"># Flush and close datasets</span>
+    <span class="n">dst_ds</span><span class="o">.</span><span class="n">FlushCache</span><span class="p">()</span>
+    <span class="n">dst_ds</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">ref_ds</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;RGBA GeoTIFF saved: </span><span class="si">{</span><span class="n">out_tif</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="rgb">
@@ -383,7 +477,8 @@
         <span class="n">norm_each</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span><span class="n">lp</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span><span class="n">gp</span><span class="o">=</span><span class="mi">95</span><span class="p">,</span>
         <span class="n">norm_span</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
         <span class="n">save_tif</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-        <span class="n">window_size</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="n">window_size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">nodata</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Generate false-color RGB visualization from three input raster files.</span>
 
@@ -434,67 +529,97 @@
     <span class="n">G</span> <span class="o">=</span> <span class="n">ensure_array</span><span class="p">(</span><span class="n">Gpath</span><span class="p">)</span>
     <span class="n">B</span> <span class="o">=</span> <span class="n">ensure_array</span><span class="p">(</span><span class="n">Bpath</span><span class="p">)</span>
 
-    <span class="c1"># R = np.array(read_bin(Rpath), dtype=np.float32)</span>
-    <span class="c1"># G = np.array(read_bin(Gpath), dtype=np.float32)</span>
-    <span class="c1"># B = np.array(read_bin(Bpath), dtype=np.float32)</span>
+
+    <span class="k">if</span> <span class="n">nodata</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Automatically detect zero, NaN and infinite values</span>
+        <span class="n">R_invalid</span> <span class="o">=</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">R</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">R</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">G_invalid</span> <span class="o">=</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">G</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">G</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">B_invalid</span> <span class="o">=</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">B</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">B</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span>
+
+    <span class="k">else</span><span class="p">:</span>
+        <span class="c1"># Explicitly specified NoData value</span>
+        <span class="n">R_invalid</span> <span class="o">=</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">R</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">R</span> <span class="o">==</span> <span class="n">nodata</span><span class="p">)</span>
+        <span class="n">G_invalid</span> <span class="o">=</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">G</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">G</span> <span class="o">==</span> <span class="n">nodata</span><span class="p">)</span>
+        <span class="n">B_invalid</span> <span class="o">=</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">B</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">B</span> <span class="o">==</span> <span class="n">nodata</span><span class="p">)</span>
+
+    <span class="n">nodata_mask</span> <span class="o">=</span> <span class="n">R_invalid</span> <span class="o">&amp;</span> <span class="n">G_invalid</span> <span class="o">&amp;</span> <span class="n">B_invalid</span>
+
+    <span class="n">alpha</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">nodata_mask</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+
+
 
     <span class="k">if</span> <span class="n">window_size</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">kernel</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="n">window_size</span><span class="p">,</span> <span class="n">window_size</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">window_size</span> <span class="o">*</span> <span class="n">window_size</span><span class="p">)</span>
+        <span class="n">kernel</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="n">window_size</span><span class="p">,</span> <span class="n">window_size</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span>
+            <span class="n">window_size</span> <span class="o">*</span> <span class="n">window_size</span>
+        <span class="p">)</span>
         <span class="n">R</span> <span class="o">=</span> <span class="n">conv2d</span><span class="p">(</span><span class="n">R</span><span class="p">,</span> <span class="n">kernel</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
         <span class="n">G</span> <span class="o">=</span> <span class="n">conv2d</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">kernel</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
         <span class="n">B</span> <span class="o">=</span> <span class="n">conv2d</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">kernel</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-        
+
     <span class="k">if</span> <span class="n">norm_each</span><span class="p">:</span>
         <span class="n">R</span> <span class="o">=</span> <span class="n">norm_data</span><span class="p">(</span><span class="n">R</span><span class="p">,</span> <span class="n">lp</span><span class="p">,</span> <span class="n">gp</span><span class="p">,</span> <span class="n">dB_scale</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="n">G</span> <span class="o">=</span> <span class="n">norm_data</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">lp</span><span class="p">,</span> <span class="n">gp</span><span class="p">,</span> <span class="n">dB_scale</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="n">B</span> <span class="o">=</span> <span class="n">norm_data</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">lp</span><span class="p">,</span> <span class="n">gp</span><span class="p">,</span> <span class="n">dB_scale</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        
+
     <span class="k">if</span> <span class="n">norm_span</span><span class="p">:</span>
         <span class="n">total</span> <span class="o">=</span> <span class="n">R</span> <span class="o">+</span> <span class="n">G</span> <span class="o">+</span> <span class="n">B</span>
-        <span class="n">red</span> <span class="o">=</span> <span class="p">((</span><span class="n">R</span> <span class="o">/</span> <span class="n">total</span><span class="p">)</span><span class="o">*</span><span class="mi">255</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
-        <span class="n">green</span> <span class="o">=</span> <span class="p">((</span><span class="n">G</span> <span class="o">/</span> <span class="n">total</span><span class="p">)</span><span class="o">*</span><span class="mi">255</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
-        <span class="n">blue</span> <span class="o">=</span> <span class="p">((</span><span class="n">B</span> <span class="o">/</span> <span class="n">total</span><span class="p">)</span><span class="o">*</span><span class="mi">255</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
-        
-        <span class="k">del</span> <span class="n">R</span><span class="p">,</span><span class="n">G</span><span class="p">,</span><span class="n">B</span><span class="p">,</span><span class="n">total</span>
+        <span class="n">valid_div</span> <span class="o">=</span> <span class="p">(</span><span class="n">total</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">total</span><span class="p">))</span>
+
+        <span class="n">red_f</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">divide</span><span class="p">(</span>
+            <span class="n">R</span> <span class="o">*</span> <span class="mf">255.0</span><span class="p">,</span>
+            <span class="n">total</span><span class="p">,</span>
+            <span class="n">out</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">R</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span>
+            <span class="n">where</span><span class="o">=</span><span class="n">valid_div</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">green_f</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">divide</span><span class="p">(</span>
+            <span class="n">G</span> <span class="o">*</span> <span class="mf">255.0</span><span class="p">,</span>
+            <span class="n">total</span><span class="p">,</span>
+            <span class="n">out</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span>
+            <span class="n">where</span><span class="o">=</span><span class="n">valid_div</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">blue_f</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">divide</span><span class="p">(</span>
+            <span class="n">B</span> <span class="o">*</span> <span class="mf">255.0</span><span class="p">,</span>
+            <span class="n">total</span><span class="p">,</span>
+            <span class="n">out</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span>
+            <span class="n">where</span><span class="o">=</span><span class="n">valid_div</span><span class="p">,</span>
+        <span class="p">)</span>
+
+        <span class="n">red</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">red_f</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+        <span class="n">green</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">green_f</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+        <span class="n">blue</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">blue_f</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+
+        <span class="k">del</span> <span class="n">R</span><span class="p">,</span> <span class="n">G</span><span class="p">,</span> <span class="n">B</span><span class="p">,</span> <span class="n">total</span><span class="p">,</span> <span class="n">red_f</span><span class="p">,</span> <span class="n">green_f</span><span class="p">,</span> <span class="n">blue_f</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="n">red</span> <span class="o">=</span> <span class="n">R</span>
-        <span class="n">green</span> <span class="o">=</span> <span class="n">G</span>
-        <span class="n">blue</span> <span class="o">=</span> <span class="n">B</span>
-    
+        <span class="n">red</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nan_to_num</span><span class="p">(</span><span class="n">R</span><span class="p">,</span> <span class="n">nan</span><span class="o">=</span><span class="mf">0.0</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+        <span class="n">green</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nan_to_num</span><span class="p">(</span><span class="n">G</span><span class="p">,</span> <span class="n">nan</span><span class="o">=</span><span class="mf">0.0</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+        <span class="n">blue</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nan_to_num</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">nan</span><span class="o">=</span><span class="mf">0.0</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+
+    <span class="c1"># Zero out RGB values on transparent pixels so they don&#39;t show faint fringes</span>
+    <span class="n">red</span><span class="p">[</span><span class="n">nodata_mask</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">green</span><span class="p">[</span><span class="n">nodata_mask</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">blue</span><span class="p">[</span><span class="n">nodata_mask</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">Rpath</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">)):</span>
         <span class="n">georef_file</span> <span class="o">=</span> <span class="n">Rpath</span>
         <span class="n">infolder</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">georef_file</span><span class="p">)</span>
-        <span class="n">output_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">infolder</span><span class="p">,</span> <span class="s1">&#39;RGB.png&#39;</span><span class="p">)</span>
-        <span class="n">generate_rgb_png</span><span class="p">(</span><span class="n">red</span><span class="p">,</span> <span class="n">green</span><span class="p">,</span> <span class="n">blue</span><span class="p">,</span> <span class="n">georef_file</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
+        <span class="n">output_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">infolder</span><span class="p">,</span> <span class="s2">&quot;RGB.png&quot;</span><span class="p">)</span>
+        <span class="n">save_rgba_png</span><span class="p">(</span><span class="n">red</span><span class="p">,</span> <span class="n">green</span><span class="p">,</span> <span class="n">blue</span><span class="p">,</span> <span class="n">alpha</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
         <span class="n">create_pgw</span><span class="p">(</span><span class="n">georef_file</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
-        
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;RGB image saved as </span><span class="si">{</span><span class="n">output_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-        
+
         <span class="k">if</span> <span class="n">save_tif</span><span class="p">:</span>
-            <span class="n">tif_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">infolder</span><span class="p">,</span> <span class="sa">f</span><span class="s1">&#39;RGB.tif&#39;</span><span class="p">)</span>
-            <span class="n">generate_rgb_tif</span><span class="p">(</span><span class="n">red</span><span class="p">,</span> <span class="n">green</span><span class="p">,</span> <span class="n">blue</span><span class="p">,</span> <span class="n">georef_file</span><span class="p">,</span> <span class="n">tif_path</span><span class="p">)</span>
+            <span class="n">tif_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">infolder</span><span class="p">,</span> <span class="s2">&quot;RGB.tif&quot;</span><span class="p">)</span>
+            <span class="n">save_rgba_tif</span><span class="p">(</span><span class="n">red</span><span class="p">,</span> <span class="n">green</span><span class="p">,</span> <span class="n">blue</span><span class="p">,</span> <span class="n">alpha</span><span class="p">,</span> <span class="n">georef_file</span><span class="p">,</span> <span class="n">tif_path</span><span class="p">)</span>
             <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;RGB GeoTIFF saved as </span><span class="si">{</span><span class="n">tif_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
     <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">Rpath</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
-        <span class="n">georef_file</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="n">infolder</span> <span class="o">=</span> <span class="s1">&#39;./&#39;</span>
-        <span class="n">output_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">infolder</span><span class="p">,</span> <span class="s1">&#39;RGB.png&#39;</span><span class="p">)</span>
-        <span class="n">generate_rgb_png</span><span class="p">(</span><span class="n">red</span><span class="p">,</span> <span class="n">green</span><span class="p">,</span> <span class="n">blue</span><span class="p">,</span> <span class="n">georef_file</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
-        <span class="c1"># create_pgw(georef_file, output_path)</span>
-        
+        <span class="n">output_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">&quot;./&quot;</span><span class="p">,</span> <span class="s2">&quot;RGB.png&quot;</span><span class="p">)</span>
+        <span class="n">save_rgba_png</span><span class="p">(</span><span class="n">red</span><span class="p">,</span> <span class="n">green</span><span class="p">,</span> <span class="n">blue</span><span class="p">,</span> <span class="n">alpha</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;RGB image saved as </span><span class="si">{</span><span class="n">output_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span><span class="p">(</span><span class="s1">&#39;Invalid input!!&#39;</span><span class="p">)</span></div>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Invalid input!!&quot;</span><span class="p">)</span></div>
 
 
-    
-    
 
-
-    <span class="c1"># plt.imshow(RGB_image)</span>
-    <span class="c1"># plt.axis(&#39;off&#39;)  # Hide axes</span>
-    <span class="c1"># if pname:</span>
-    <span class="c1">#     plt.savefig(pname, bbox_inches=&#39;tight&#39;, pad_inches=0,dpi=300)</span>
-    <span class="c1"># plt.show()</span>
 </pre></div>
 
                 </article>

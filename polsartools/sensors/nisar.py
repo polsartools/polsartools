@@ -1494,243 +1494,6 @@ def _process_incidence_chunk(args):
     return row_start, block.astype(np.float32, copy=False)
 
 
-
-@time_it 
-def import_nisar_gslc(inFile, mat='T3', azlks=2, rglks=2, inc=False,fmt='tif',
-             cog=False,ovr = [2, 4, 8, 16],comp=False,
-             out_dir=None,
-             recip=False,
-            max_workers=None, clip=None,
-            clip_crs=None,
-            clip_mode='crop',
-            progress_callback=None):
-    """
-    Extracts the C2 matrix elements (C11, C22, and C12) from a NISAR GSLC HDF5 file 
-    and saves them into respective binary files.
-
-    Example:
-    --------
-    >>> import_nisar_gslc("path_to_file.h5", azlks=30, rglks=15)
-    This will extract the C2 matrix elements from the dual-pol NISAR GSLC file 
-    and save them in the 'C2' folder. or for full-pol 'T3'
-    
-    Parameters:
-    -----------
-    inFile : str
-        The path to the NISAR GSLC HDF5 file containing the radar data.
-
-    mat : str, optional (default = 'C2' for Dual-pol, 'T3' for Full-pol)
-        Type of matrix to extract. Valid options for Full-pol: 'S2',  'C4, 'C3', 'T4', 
-        'T3', 'C2HX', 'C2VX', 'C2HV','T2HV','M4' and Dual-pol: 'Sxy','C2'.
-
-    azlks : int, optional (default=3)
-        The number of azimuth looks for multi-looking. 
-
-    rglks : int, optional (default=3)
-        The number of range looks for multi-looking. 
-    
-    fmt : {'tif', 'bin'}, optional (default='tif')
-        Output format:
-        - 'tif': GeoTIFF with georeferencing
-        - 'bin': Raw binary format
-
-    cog : bool, optional (default=False)
-        If True, outputs will be saved as Cloud Optimized GeoTIFFs with internal tiling and overviews.
-
-    ovr : list of int, optional (default=[2, 4, 8, 16])
-        Overview levels for COG generation. Ignored if cog=False.
-
-    comp : bool, optional (default=False)
-        If True, applies LZW compression to GeoTIFF outputs.
-
-    out_dir : str or None, optional (default=None)
-        Directory to save output files. If None, a folder named after the matrix type will be created
-        in the same location as the input file.
-        
-    recip : bool, optional (default=False)
-        If True, scattering matrix reciprocal symmetry is applied, i.e, S_HV = S_VH.
-
-
-    """
-        
-    
-    # freq_band,listOfPolarizations, xres, yres, projection = gslc_meta(inFile)
-    freq_band,listOfPolarizations, xres, yres, projection, numberofcovarianceTerms = get_geo_meta(inFile)
-    nchannels = len(listOfPolarizations)
-    print(f"Detected {freq_band}-band polarization channels: {listOfPolarizations}")
-
-    inshape, outshape, start_x, start_y, xcoords,ycoords = get_geo_info(inFile, azlks, rglks)
-
-    # Prepare clipping window
-    clip_window = prepare_clip_window(
-        clip,
-        clip_crs,
-        projection,
-        xcoords,
-        ycoords,
-        azlks,
-        rglks
-    )
-
-    if clip_window is not None:
-
-        x0, x1, y0, y1 = clip_window
-
-        print("AOI pixel window:", clip_window)
-
-        print(
-            "AOI dimensions:",
-            x1 - x0,
-            "x",
-            y1 - y0
-        )
-
-
-    # print(projection,start_x,start_y,xres,yres,inshape,outshape)
-    # print(min(ycoords),max(ycoords), min(ycoords)+np.abs(yres)*(inshape[1]-1))
-    
-    inFolder = os.path.dirname(inFile) or "."
-
-    base_name = os.path.basename(inFile).split('.h5')[0]
-
-    if out_dir is None:
-        out_dir = os.path.join(inFolder, base_name)
-
-    os.makedirs(out_dir, exist_ok=True)
-
-    
-    base_path = f'/science/{freq_band}SAR/GSLC/grids/frequencyA'
-    
-    if nchannels==2:
-        # print("Dual-Pol data detected.",mat)
-        nisar_dp(mat,inFile, inFolder, base_path, azlks, rglks, recip, max_workers,
-                 start_x, start_y, xres, yres, projection, fmt, cog, ovr, comp,
-                 inshape, outshape, listOfPolarizations, out_dir, clip_window=clip_window,
-clip_mode=clip_mode,
-clip=clip,
-progress_callback=progress_callback)
-        
-                
-    elif nchannels==4:
-        nisar_fp(mat, inFile, inFolder, base_path, azlks, rglks, recip, max_workers,
-        start_x, start_y, xres, yres, projection, fmt, cog, ovr, comp,
-        inshape, outshape, out_dir, clip_window=clip_window,
-    clip_mode=clip_mode,
-    clip=clip,
-    progress_callback=progress_callback)
-
-    if inc:
-
-        nisar_incidence_angle(
-            inFile=inFile,
-            product_type='GSLC',
-            freq_band=freq_band,
-            output_dir=out_dir,
-            xcoords=xcoords,
-            ycoords=ycoords,
-            outshape=outshape,
-            projection=projection,
-            start_x=start_x,
-            start_y=start_y,
-            xres=xres,
-            yres=yres,
-            azlks=azlks,
-            rglks=rglks,
-            fmt=fmt,
-            clip_window=clip_window,
-            clip_mode=clip_mode,
-            clip=clip,
-            progress_callback=progress_callback,
-            block_rows=64
-        )
-
-
-@time_it  
-def import_nisar_rslc(inFile, mat='T3', azlks=22,rglks=10, #inc=False,
-               fmt='tif', cog=False, ovr = [2, 4, 8, 16], comp=False,
-              out_dir=None,
-              recip=False,
-               max_workers=None,
-                progress_callback=None ):
-    """
-    Extracts the C2 (for dual-pol), S2/C3/T3 (for full-pol) matrix elements from a NISAR RSLC HDF5 file 
-    and saves them into respective binary files.
-    
-    Example:
-    --------
-    >>> import_nisar_rslc("path_to_file.h5", azlks=30, rglks=15)
-    This will extract the C2 (for dual-pol), S2/C3/T3 (for full-pol) matrix elements from the specified NISAR RSLC file 
-    and save them in the respective folders.
-    
-    Parameters:
-    -----------
-    inFile : str
-        The path to the NISAR RSLC HDF5 file containing the radar data.
-
-    mat : str, optional (default = 'T3' or 'C2)
-        Type of matrix to extract. Valid options for Full-pol: 'S2',  'C4, 'C3', 'T4', 
-        'T3', 'C2HX', 'C2VX', 'C2HV','T2HV', 'M4' and Dual-pol: 'Sxy','C2'.
-
-    azlks : int, optional (default=3)
-        The number of azimuth looks for multi-looking. 
-
-    rglks : int, optional (default=3)
-        The number of range looks for multi-looking. 
-    
-    fmt : {'tif', 'bin'}, optional (default='tif')
-        Output format:
-        - 'tif': GeoTIFF 
-        - 'bin': Raw binary format
-
-    cog : bool, optional (default=False)
-        If True, outputs will be saved as Cloud Optimized GeoTIFFs with internal tiling and overviews.
-
-    ovr : list of int, optional (default=[2, 4, 8, 16])
-        Overview levels for COG generation. Ignored if cog=False.
-
-    comp : bool, optional (default=False)
-        If True, applies LZW compression to GeoTIFF outputs.
-
-    out_dir : str or None, optional (default=None)
-        Directory to save output files. If None, a folder named after the matrix type will be created
-        in the same location as the input file.
-        
-    recip : bool, optional (default=False)
-        If True, scattering matrix reciprocal symmetry is applied, i.e, S_HV = S_VH.
-
-
-    """
-    
-    freq_band,listOfPolarizations = rslc_meta(inFile)
-    nchannels = len(listOfPolarizations)
-
-    print(f"Detected {freq_band}-band {listOfPolarizations} ")
-    
-    inFolder = os.path.dirname(inFile)   
-    if not inFolder:
-        inFolder = "."
-        
-    with tables.open_file(inFile, mode="r") as h5:
-        base_path = get_rslc_path(h5, freq_band)
-        h5.close()
-    start_x = 0
-    start_y = 0
-    xres = 1
-    yres = 1
-    projection = 4326
-    if nchannels==2:    
-        nisar_dp(mat,inFile, inFolder, base_path, azlks, rglks, recip, max_workers,
-            start_x, start_y, xres, yres, projection, fmt, cog, ovr, comp,
-            None, None, listOfPolarizations, out_dir, progress_callback=progress_callback)   
-        
-
-    elif nchannels==4:
-        nisar_fp(mat, inFile, inFolder, base_path, azlks, rglks, recip, max_workers,
-        start_x, start_y, xres, yres, projection, fmt, cog, ovr, comp,
-        None, None, out_dir, progress_callback=progress_callback)
-
-
-
 def nisar_gcov(matrix_type, inFile, inFolder, base_path, azlks, rglks, max_workers,
                  start_x, start_y, xres, yres, projection, fmt, cog, ovr, comp,
                  inshape, outshape, listOfPolarizations, numberofcovarianceTerms, out_dir=None,cc=1, 
@@ -1829,13 +1592,266 @@ def nisar_gcov(matrix_type, inFile, inFolder, base_path, azlks, rglks, max_worke
         clip=clip,
         progress_callback=progress_callback
     )        
+ 
+@time_it  
+def import_nisar_rslc(inFile, mat='T3', azlks=22,rglks=10, #inc=False,
+               fmt='tif', cog=False, ovr = [2, 4, 8, 16], comp=False,
+              out_dir=None,
+              recip=False,
+               max_workers=None,
+                progress_callback=None ):
+    """
+    Extracts the C2 (for dual-pol), S2/C3/T3 (for full-pol) matrix elements from a NISAR RSLC HDF5 file 
+    and saves them into respective binary files.
     
+    Example:
+    --------
+    >>> import_nisar_rslc("path_to_file.h5", azlks=30, rglks=15)
+    This will extract the C2 (for dual-pol), S2/C3/T3 (for full-pol) matrix elements from the specified NISAR RSLC file 
+    and save them in the respective folders.
+    
+    Parameters:
+    -----------
+    inFile : str
+        The path to the NISAR RSLC HDF5 file containing the radar data.
+
+    mat : str, optional (default = 'T3' or 'C2)
+        Type of matrix to extract. Valid options for Full-pol: 'S2',  'C4, 'C3', 'T4', 
+        'T3', 'C2HX', 'C2VX', 'C2HV','T2HV', 'M4' and Dual-pol: 'Sxy','C2'.
+
+    azlks : int, optional (default=3)
+        The number of azimuth looks for multi-looking. 
+
+    rglks : int, optional (default=3)
+        The number of range looks for multi-looking. 
+    
+    fmt : {'tif', 'bin'}, optional (default='tif')
+        Output format:
+        - 'tif': GeoTIFF 
+        - 'bin': Raw binary format
+
+    cog : bool, optional (default=False)
+        If True, outputs will be saved as Cloud Optimized GeoTIFFs with internal tiling and overviews.
+
+    ovr : list of int, optional (default=[2, 4, 8, 16])
+        Overview levels for COG generation. Ignored if cog=False.
+
+    comp : bool, optional (default=False)
+        If True, applies LZW compression to GeoTIFF outputs.
+
+    out_dir : str or None, optional (default=None)
+        Directory to save output files. If None, a folder named after the matrix type will be created
+        in the same location as the input file.
+        
+    recip : bool, optional (default=False)
+        If True, scattering matrix reciprocal symmetry is applied, i.e, S_HV = S_VH.
+
+
+    """
+    
+    freq_band,listOfPolarizations = rslc_meta(inFile)
+    nchannels = len(listOfPolarizations)
+
+    print(f"Detected {freq_band}-band {listOfPolarizations} ")
+    
+    inFolder = os.path.dirname(inFile)   
+    if not inFolder:
+        inFolder = "."
+        
+    with tables.open_file(inFile, mode="r") as h5:
+        base_path = get_rslc_path(h5, freq_band)
+        h5.close()
+    start_x = 0
+    start_y = 0
+    xres = 1
+    yres = 1
+    projection = 4326
+    if nchannels==2:    
+        nisar_dp(mat,inFile, inFolder, base_path, azlks, rglks, recip, max_workers,
+            start_x, start_y, xres, yres, projection, fmt, cog, ovr, comp,
+            None, None, listOfPolarizations, out_dir, progress_callback=progress_callback)   
+        
+
+    elif nchannels==4:
+        nisar_fp(mat, inFile, inFolder, base_path, azlks, rglks, recip, max_workers,
+        start_x, start_y, xres, yres, projection, fmt, cog, ovr, comp,
+        None, None, out_dir, progress_callback=progress_callback)
+
+ 
 @time_it 
-def import_nisar_gcov(inFile, azlks=1, rglks=1, bsc='sigma0',inc=False,fmt='tif',
+def import_nisar_gslc(inFile, mat='T3', azlks=2, rglks=2, inc=False,clip=None,
+            clip_crs=None,
+            clip_mode='crop',fmt='tif',
              cog=False,ovr = [2, 4, 8, 16],comp=False,
              out_dir=None,
-            max_workers=None,clip=None,
-            clip_crs=None, clip_mode='crop',
+             recip=False,
+            max_workers=None, 
+            progress_callback=None):
+    """
+    Extracts the C2 matrix elements (C11, C22, and C12) from a NISAR GSLC HDF5 file 
+    and saves them into respective binary files.
+
+    Example:
+    --------
+    >>> import_nisar_gslc("path_to_file.h5", azlks=30, rglks=15)
+    This will extract the C2 matrix elements from the dual-pol NISAR GSLC file 
+    and save them in the 'C2' folder. or for full-pol 'T3'
+    
+    Parameters:
+    -----------
+    inFile : str
+        The path to the NISAR GSLC HDF5 file containing the radar data.
+
+    mat : str, optional (default = 'C2' for Dual-pol, 'T3' for Full-pol)
+        Type of matrix to extract. Valid options for Full-pol: 'S2',  'C4, 'C3', 'T4', 
+        'T3', 'C2HX', 'C2VX', 'C2HV','T2HV','M4' and Dual-pol: 'Sxy','C2'.
+
+    azlks : int, optional (default=3)
+        The number of azimuth looks for multi-looking. 
+
+    rglks : int, optional (default=3)
+        The number of range looks for multi-looking. 
+
+    inc : bool, optional (default=False)
+        If True, extracts the incidence angle data and saves it as a GeoTIFF (.tif).
+
+    clip : str, os.PathLike, tuple, list, or None, optional (default=None)
+        Defines the Area of Interest (AOI) for clipping output rasters.
+        Accepts a vector file path (Shapefile, GeoPackage, GeoJSON) or
+        a bounding box (xmin, ymin, xmax, ymax). Vector files must have
+        a valid CRS. If None, the entire raster is processed.
+
+    clip_crs : int or None, optional (default=None)
+        EPSG code of the bounding box CRS. Required when clip is a
+        bounding box. For vector inputs, the CRS is read automatically.
+
+    clip_mode : {'crop', 'mask'}, optional (default='crop')
+        Clipping method:
+        - 'crop': Crops the raster to the AOI bounding extent.
+        - 'mask': Masks pixels outside the AOI while preserving the
+        raster dimensions and georeferencing.
+
+    fmt : {'tif', 'bin'}, optional (default='tif')
+        Output format:
+        - 'tif': GeoTIFF with georeferencing
+        - 'bin': Raw binary format
+
+    cog : bool, optional (default=False)
+        If True, outputs will be saved as Cloud Optimized GeoTIFFs with internal tiling and overviews.
+
+    ovr : list of int, optional (default=[2, 4, 8, 16])
+        Overview levels for COG generation. Ignored if cog=False.
+
+    comp : bool, optional (default=False)
+        If True, applies LZW compression to GeoTIFF outputs.
+
+    out_dir : str or None, optional (default=None)
+        Directory to save output files. If None, a folder named after the matrix type will be created
+        in the same location as the input file.
+        
+    recip : bool, optional (default=False)
+        If True, scattering matrix reciprocal symmetry is applied, i.e, S_HV = S_VH.
+
+
+    """
+        
+    
+    # freq_band,listOfPolarizations, xres, yres, projection = gslc_meta(inFile)
+    freq_band,listOfPolarizations, xres, yres, projection, numberofcovarianceTerms = get_geo_meta(inFile)
+    nchannels = len(listOfPolarizations)
+    print(f"Detected {freq_band}-band polarization channels: {listOfPolarizations}")
+
+    inshape, outshape, start_x, start_y, xcoords,ycoords = get_geo_info(inFile, azlks, rglks)
+
+    # Prepare clipping window
+    clip_window = prepare_clip_window(
+        clip,
+        clip_crs,
+        projection,
+        xcoords,
+        ycoords,
+        azlks,
+        rglks
+    )
+
+    if clip_window is not None:
+
+        x0, x1, y0, y1 = clip_window
+
+        print("AOI pixel window:", clip_window)
+
+        print(
+            "AOI dimensions:",
+            x1 - x0,
+            "x",
+            y1 - y0
+        )
+
+
+    # print(projection,start_x,start_y,xres,yres,inshape,outshape)
+    # print(min(ycoords),max(ycoords), min(ycoords)+np.abs(yres)*(inshape[1]-1))
+    
+    inFolder = os.path.dirname(inFile) or "."
+
+    base_name = os.path.basename(inFile).split('.h5')[0]
+
+    if out_dir is None:
+        out_dir = os.path.join(inFolder, base_name)
+
+    os.makedirs(out_dir, exist_ok=True)
+
+    
+    base_path = f'/science/{freq_band}SAR/GSLC/grids/frequencyA'
+    
+    if nchannels==2:
+        # print("Dual-Pol data detected.",mat)
+        nisar_dp(mat,inFile, inFolder, base_path, azlks, rglks, recip, max_workers,
+                 start_x, start_y, xres, yres, projection, fmt, cog, ovr, comp,
+                 inshape, outshape, listOfPolarizations, out_dir, 
+                 clip_window=clip_window, clip_mode=clip_mode, clip=clip,
+                progress_callback=progress_callback)
+        
+                
+    elif nchannels==4:
+        nisar_fp(mat, inFile, inFolder, base_path, azlks, rglks, recip, max_workers,
+        start_x, start_y, xres, yres, projection, fmt, cog, ovr, comp,
+        inshape, outshape, out_dir, 
+        clip_window=clip_window, clip_mode=clip_mode, clip=clip,
+        progress_callback=progress_callback)
+
+    if inc:
+
+        nisar_incidence_angle(
+            inFile=inFile,
+            product_type='GSLC',
+            freq_band=freq_band,
+            output_dir=out_dir,
+            xcoords=xcoords,
+            ycoords=ycoords,
+            outshape=outshape,
+            projection=projection,
+            start_x=start_x,
+            start_y=start_y,
+            xres=xres,
+            yres=yres,
+            azlks=azlks,
+            rglks=rglks,
+            fmt=fmt,
+            clip_window=clip_window,
+            clip_mode=clip_mode,
+            clip=clip,
+            progress_callback=progress_callback,
+            block_rows=64
+        )
+
+
+  
+@time_it 
+def import_nisar_gcov(inFile, azlks=1, rglks=1, bsc='sigma0',inc=False,clip=None,
+            clip_crs=None, clip_mode='crop',fmt='tif',
+             cog=False,ovr = [2, 4, 8, 16],comp=False,
+             out_dir=None,
+            max_workers=None,
             progress_callback=None):
     """
     Extracts the backscatter intensity elements from a NISAR GCOV HDF5 file and saves them into respective tif/binar files.
@@ -1863,6 +1879,26 @@ def import_nisar_gcov(inFile, azlks=1, rglks=1, bsc='sigma0',inc=False,fmt='tif'
         Backscatter type to extract. Valid options are:
         - 'sigma0': Sigma nought backscatter
         - 'gamma0': Gamma nought backscatter
+
+    inc : bool, optional (default=False)
+        If True, extracts the incidence angle data and saves it as a GeoTIFF (.tif).
+
+    clip : str, os.PathLike, tuple, list, or None, optional (default=None)
+        Defines the Area of Interest (AOI) for clipping output rasters.
+        Accepts a vector file path (Shapefile, GeoPackage, GeoJSON) or
+        a bounding box (xmin, ymin, xmax, ymax). Vector files must have
+        a valid CRS. If None, the entire raster is processed.
+
+    clip_crs : int or None, optional (default=None)
+        EPSG code of the bounding box CRS. Required when clip is a
+        bounding box. For vector inputs, the CRS is read automatically.
+
+    clip_mode : {'crop', 'mask'}, optional (default='crop')
+        Clipping method:
+        - 'crop': Crops the raster to the AOI bounding extent.
+        - 'mask': Masks pixels outside the AOI while preserving the
+        raster dimensions and georeferencing.
+
     fmt : {'tif', 'bin'}, optional (default='tif')
         Output format:
         - 'tif': GeoTIFF with georeferencing
@@ -1913,10 +1949,6 @@ def import_nisar_gcov(inFile, azlks=1, rglks=1, bsc='sigma0',inc=False,fmt='tif'
 
     print(f"Selected backscatter type: {backscatter_type}")
 
-
-
-
-
     inshape, outshape, start_x, start_y, xcoords,ycoords = get_geo_info(inFile, azlks, rglks)
 
     clip_window = prepare_clip_window(
@@ -1963,13 +1995,10 @@ def import_nisar_gcov(inFile, azlks=1, rglks=1, bsc='sigma0',inc=False,fmt='tif'
     os.makedirs(out_dir, exist_ok=True)
     nisar_gcov(mat,inFile, inFolder, base_path, azlks, rglks, max_workers,
                 start_x, start_y, xres, yres, projection, fmt, cog, ovr, comp,
-                inshape, outshape, listOfPolarizations, numberofcovarianceTerms, out_dir,rtc_factor_path=rtc_factor_path, clip_window=clip_window,
-                clip_mode=clip_mode,
-                clip=clip,
+                inshape, outshape, listOfPolarizations, numberofcovarianceTerms, out_dir,rtc_factor_path=rtc_factor_path, 
+                clip_window=clip_window,                 clip_mode=clip_mode,                 clip=clip,
                 progress_callback=progress_callback)
     if inc:
-
-
         nisar_incidence_angle(
             inFile=inFile,
             product_type='GCOV',
