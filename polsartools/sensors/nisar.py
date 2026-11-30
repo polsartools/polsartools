@@ -11,6 +11,10 @@ from polsartools.utils.h5_utils import h5_polsar, get_ml_chunk
 from netCDF4 import Dataset
 from polsartools.utils.clip_utils import prepare_clip_window, apply_vector_mask
 import warnings
+from osgeo import gdal, osr, ogr
+import numpy as np
+from tqdm import tqdm
+
 
 #%%
 def rslc_meta(inFile):
@@ -505,167 +509,6 @@ def get_nisar_incidence_meta(inFile, product_type, freq_band):
 
         return incidence_path
 
-def _process_incidence_chunk(args):
-
-    from scipy.ndimage import map_coordinates
-    import tables
-    import numpy as np
-
-    (
-        inFile,
-        incidence_path,
-        row_start,
-        row_end,
-        xcoords,
-        ycoords,
-        orig_x0,
-        orig_y0,
-        dx,
-        dy,
-        nx,
-        ny,
-        azlks,
-        rglks,
-        flip_y,
-        flip_x
-    ) = args
-
-    # --------------------------------------------------
-    # 1. Determine required source window
-    # --------------------------------------------------
-
-    tx_min = float(np.min(xcoords))
-    tx_max = float(np.max(xcoords))
-
-    ty_min = float(np.min(ycoords))
-    ty_max = float(np.max(ycoords))
-
-    # Source coordinate indices
-    c0 = max(int(np.floor((tx_min - orig_x0) / dx)) - 1, 0)
-    c1 = min(int(np.ceil((tx_max - orig_x0) / dx)) + 2, nx)
-
-    r0 = max(int(np.floor((ty_min - orig_y0) / dy)) - 1, 0)
-    r1 = min(int(np.ceil((ty_max - orig_y0) / dy)) + 2, ny)
-
-    # Ensure minimum dimensions
-    c1 = min(nx, max(c1, c0 + 2))
-    r1 = min(ny, max(r1, r0 + 2))
-
-    # --------------------------------------------------
-    # 2. Map to original HDF5 orientation
-    # --------------------------------------------------
-
-    read_r0 = ny - r1 if flip_y else r0
-    read_r1 = ny - r0 if flip_y else r1
-
-    read_c0 = nx - c1 if flip_x else c0
-    read_c1 = nx - c0 if flip_x else c1
-
-    # --------------------------------------------------
-    # 3. Read only required HDF5 window
-    # --------------------------------------------------
-
-    with tables.open_file(inFile, 'r') as h5:
-
-        node = h5.get_node(incidence_path)
-
-        if len(node.shape) == 3:
-
-            data = node[
-                0,
-                read_r0:read_r1,
-                read_c0:read_c1
-            ]
-
-        else:
-
-            data = node[
-                read_r0:read_r1,
-                read_c0:read_c1
-            ]
-
-        data = np.asarray(data, dtype=np.float32)
-
-    # Restore orientation
-    if flip_y:
-        data = np.flipud(data)
-
-    if flip_x:
-        data = np.fliplr(data)
-
-    # --------------------------------------------------
-    # 4. Calculate fractional source indices
-    # --------------------------------------------------
-
-    x_indices = (
-        (xcoords - orig_x0) / dx - c0
-    ).astype(np.float32)
-
-    y_indices = (
-        (ycoords - orig_y0) / dy - r0
-    ).astype(np.float32)
-
-    # --------------------------------------------------
-    # 5. Bilinear interpolation
-    # --------------------------------------------------
-
-    block = np.empty(
-        (len(ycoords), len(xcoords)),
-        dtype=np.float32
-    )
-
-    # Only one row of interpolation coordinates in memory
-    for i, yi in enumerate(y_indices):
-
-        coordinates = np.empty(
-            (2, len(x_indices)),
-            dtype=np.float32
-        )
-
-        coordinates[0, :] = yi
-        coordinates[1, :] = x_indices
-
-        map_coordinates(
-            data,
-            coordinates,
-            output=block[i],
-            order=1,
-            mode='constant',
-            cval=np.nan,
-            prefilter=False
-        )
-
-    # --------------------------------------------------
-    # 6. Multilooking
-    # --------------------------------------------------
-
-    rows = len(ycoords) // azlks
-    cols = len(xcoords) // rglks
-
-    block = block[
-        :rows * azlks,
-        :cols * rglks
-    ]
-
-    block = block.reshape(
-        rows,
-        azlks,
-        cols,
-        rglks
-    )
-
-    # Float32 accumulation
-    with np.errstate(invalid='ignore'):
-
-        block = np.nanmean(
-            block,
-            axis=(1, 3),
-            dtype=np.float32
-        )
-
-    return row_start, block.astype(np.float32, copy=False)
-
-
 def nisar_incidence_angle(
     inFile,
     product_type,
@@ -691,12 +534,6 @@ def nisar_incidence_angle(
     max_workers=2
 ):
 
-    from osgeo import gdal, osr, ogr
-    import numpy as np
-    import tables
-    import os
-
-    gdal.UseExceptions()
 
     # --------------------------------------------------
     # 1. Validation
@@ -813,14 +650,26 @@ def nisar_incidence_angle(
             orbit_path
         ).read()
 
-    if isinstance(lookDirection, bytes):
-        lookDirection = lookDirection.decode()
+    # --------------------------------------------------
+    # Decode metadata values
+    # --------------------------------------------------
 
-    if isinstance(orbitPassDirection, bytes):
-        orbitPassDirection = orbitPassDirection.decode()
+    def decode_metadata(value):
 
-    lookDirection = str(lookDirection).strip()
-    orbitPassDirection = str(orbitPassDirection).strip()
+        if isinstance(value, np.ndarray):
+            value = value.item()
+
+        if isinstance(value, (bytes, np.bytes_)):
+            value = value.decode("utf-8")
+
+        return str(value).strip()
+
+
+    lookDirection = decode_metadata(lookDirection)
+    orbitPassDirection = decode_metadata(orbitPassDirection)
+
+    # print("Decoded look direction:", repr(lookDirection))
+    # print("Decoded orbit direction:", repr(orbitPassDirection))
 
     # --------------------------------------------------
     # 3. Orientation correction
@@ -850,11 +699,34 @@ def nisar_incidence_angle(
         flip_x = True
         flip_y = True
 
-    print("Look direction:", lookDirection)
-    print("Orbit direction:", orbitPassDirection)
+    # print("Look direction:", lookDirection)
+    # print("Orbit direction:", orbitPassDirection)
 
-    print("Flip vertical:", flip_y)
-    print("Flip horizontal:", flip_x)
+    # print("Flip vertical:", flip_y)
+    # print("Flip horizontal:", flip_x)
+
+
+
+
+    # print("\n--- COORDINATE DEBUG ---")
+
+    # print("X first:", xcoords[0])
+    # print("X last:", xcoords[-1])
+
+    # print("Y first:", ycoords[0])
+    # print("Y last:", ycoords[-1])
+
+    # print("X direction:", np.sign(xcoords[-1] - xcoords[0]))
+    # print("Y direction:", np.sign(ycoords[-1] - ycoords[0]))
+
+    # print("\n--- ORIENTATION ---")
+
+    # print("Look:", lookDirection)
+    # print("Orbit:", orbitPassDirection)
+    # print("flip_x:", flip_x)
+    # print("flip_y:", flip_y)
+
+
 
     # --------------------------------------------------
     # 4. Source interpolation grid
@@ -910,9 +782,9 @@ def nisar_incidence_angle(
     if final_cols <= 0 or final_rows <= 0:
         raise ValueError("Clipping window produces empty raster")
 
-    print(
-        f"Output dimensions: {final_cols} x {final_rows}"
-    )
+    # print(
+    #     f"Output dimensions: {final_cols} x {final_rows}"
+    # )
 
     # --------------------------------------------------
     # 6. Georeferencing
@@ -1239,11 +1111,24 @@ def nisar_incidence_angle(
 
         node = h5.get_node(incidence_path)
 
+        pbar = tqdm(
+            total=final_rows,
+            desc="Incidence angle",
+            unit="rows",
+            dynamic_ncols=True
+        )
+
         for row_start in range(
             0,
             final_rows,
             block_rows
         ):
+
+        # for row_start in range(
+        #     0,
+        #     final_rows,
+        #     block_rows
+        # ):
 
             row_end = min(
                 row_start + block_rows,
@@ -1397,19 +1282,28 @@ def nisar_incidence_angle(
 
                 del block_data
 
+            # completed_rows += current_rows
+
+            # if progress_callback is not None:
+
+            #     progress_callback(
+            #         completed_rows / final_rows
+            #     )
             completed_rows += current_rows
 
-            if progress_callback is not None:
+            pbar.update(current_rows)
 
+            if progress_callback is not None:
                 progress_callback(
                     completed_rows / final_rows
                 )
 
-            print(
-                f"Incidence angle: "
-                f"{completed_rows}/{final_rows} rows"
-            )
+            # print(
+            #     f"Incidence angle: "
+            #     f"{completed_rows}/{final_rows} rows"
+            # )
 
+    pbar.close()
     # --------------------------------------------------
     # 11. Finalize
     # --------------------------------------------------
@@ -1436,6 +1330,170 @@ def nisar_incidence_angle(
     )
 
     return output_path
+
+
+
+def _process_incidence_chunk(args):
+
+    from scipy.ndimage import map_coordinates
+    import tables
+    import numpy as np
+
+    (
+        inFile,
+        incidence_path,
+        row_start,
+        row_end,
+        xcoords,
+        ycoords,
+        orig_x0,
+        orig_y0,
+        dx,
+        dy,
+        nx,
+        ny,
+        azlks,
+        rglks,
+        flip_y,
+        flip_x
+    ) = args
+
+    # --------------------------------------------------
+    # 1. Determine required source window
+    # --------------------------------------------------
+
+    tx_min = float(np.min(xcoords))
+    tx_max = float(np.max(xcoords))
+
+    ty_min = float(np.min(ycoords))
+    ty_max = float(np.max(ycoords))
+
+    # Source coordinate indices
+    c0 = max(int(np.floor((tx_min - orig_x0) / dx)) - 1, 0)
+    c1 = min(int(np.ceil((tx_max - orig_x0) / dx)) + 2, nx)
+
+    r0 = max(int(np.floor((ty_min - orig_y0) / dy)) - 1, 0)
+    r1 = min(int(np.ceil((ty_max - orig_y0) / dy)) + 2, ny)
+
+    # Ensure minimum dimensions
+    c1 = min(nx, max(c1, c0 + 2))
+    r1 = min(ny, max(r1, r0 + 2))
+
+    # --------------------------------------------------
+    # 2. Map to original HDF5 orientation
+    # --------------------------------------------------
+
+    read_r0 = ny - r1 if flip_y else r0
+    read_r1 = ny - r0 if flip_y else r1
+
+    read_c0 = nx - c1 if flip_x else c0
+    read_c1 = nx - c0 if flip_x else c1
+
+    # --------------------------------------------------
+    # 3. Read only required HDF5 window
+    # --------------------------------------------------
+
+    with tables.open_file(inFile, 'r') as h5:
+
+        node = h5.get_node(incidence_path)
+
+        if len(node.shape) == 3:
+
+            data = node[
+                0,
+                read_r0:read_r1,
+                read_c0:read_c1
+            ]
+
+        else:
+
+            data = node[
+                read_r0:read_r1,
+                read_c0:read_c1
+            ]
+
+        data = np.asarray(data, dtype=np.float32)
+
+    # Restore orientation
+    if flip_y:
+        data = np.flipud(data)
+
+    if flip_x:
+        data = np.fliplr(data)
+
+    # --------------------------------------------------
+    # 4. Calculate fractional source indices
+    # --------------------------------------------------
+
+    x_indices = (
+        (xcoords - orig_x0) / dx - c0
+    ).astype(np.float32)
+
+    y_indices = (
+        (ycoords - orig_y0) / dy - r0
+    ).astype(np.float32)
+
+    # --------------------------------------------------
+    # 5. Bilinear interpolation
+    # --------------------------------------------------
+
+    block = np.empty(
+        (len(ycoords), len(xcoords)),
+        dtype=np.float32
+    )
+
+    # Only one row of interpolation coordinates in memory
+    for i, yi in enumerate(y_indices):
+
+        coordinates = np.empty(
+            (2, len(x_indices)),
+            dtype=np.float32
+        )
+
+        coordinates[0, :] = yi
+        coordinates[1, :] = x_indices
+
+        map_coordinates(
+            data,
+            coordinates,
+            output=block[i],
+            order=1,
+            mode='constant',
+            cval=np.nan,
+            prefilter=False
+        )
+
+    # --------------------------------------------------
+    # 6. Multilooking
+    # --------------------------------------------------
+
+    rows = len(ycoords) // azlks
+    cols = len(xcoords) // rglks
+
+    block = block[
+        :rows * azlks,
+        :cols * rglks
+    ]
+
+    block = block.reshape(
+        rows,
+        azlks,
+        cols,
+        rglks
+    )
+
+    # Float32 accumulation
+    with np.errstate(invalid='ignore'):
+
+        block = np.nanmean(
+            block,
+            axis=(1, 3),
+            dtype=np.float32
+        )
+
+    return row_start, block.astype(np.float32, copy=False)
+
+
 
 @time_it 
 def import_nisar_gslc(inFile, mat='T3', azlks=2, rglks=2, inc=False,fmt='tif',
@@ -1587,9 +1645,6 @@ progress_callback=progress_callback)
         )
 
 
-
-
-
 @time_it  
 def import_nisar_rslc(inFile, mat='T3', azlks=22,rglks=10, #inc=False,
                fmt='tif', cog=False, ovr = [2, 4, 8, 16], comp=False,
@@ -1673,8 +1728,6 @@ def import_nisar_rslc(inFile, mat='T3', azlks=22,rglks=10, #inc=False,
         nisar_fp(mat, inFile, inFolder, base_path, azlks, rglks, recip, max_workers,
         start_x, start_y, xres, yres, projection, fmt, cog, ovr, comp,
         None, None, out_dir, progress_callback=progress_callback)
-
-
 
 
 
