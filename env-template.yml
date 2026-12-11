@@ -9,6 +9,9 @@ dependencies:
   - matplotlib
   - scipy
   - scikit-image
+  - numba
+  - pyproj
+  - tifffile
   - pip
   - pip:
       - git+https://github.com/polsartools/polsartools.git#egg=polsartools

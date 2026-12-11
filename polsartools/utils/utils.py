@@ -7,11 +7,14 @@ import time
 from skimage.util.shape import view_as_blocks
 
 def time_it(func):
+    """Time a public polsartools function and register the call for processing history."""
     @wraps(func)
     def wrapper(*args, **kwargs):
         start_time = time.time()
+        from polsartools.meta.history import track_call
         try:
-            result = func(*args, **kwargs)
+            with track_call(func, args, kwargs):
+                result = func(*args, **kwargs)
             end_time = time.time()
             duration = int(end_time - start_time)
 

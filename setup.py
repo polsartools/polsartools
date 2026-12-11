@@ -109,7 +109,9 @@ setup(
         'netcdf4',
         'geopandas',
         'scikit-image',
-        
+        'numba',
+        'pyproj',
+        'tifffile',
     ],
     extras_require={
         'dev': ['pytest', 'sphinx','pydata-sphinx-theme'],

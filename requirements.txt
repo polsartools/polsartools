@@ -14,3 +14,7 @@ pytest
 gdal<=3.11.0
 scikit-image
 geopandas
+imagecodecs
+numba
+pyproj
+tifffile

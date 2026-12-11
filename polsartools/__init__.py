@@ -24,7 +24,8 @@ from .sensors.biomass import import_biomass_l1a, import_biomass_l1b
 from .sensors.alos4 import import_alos4_uwd_l11
 from .sensors.nisar_product_info import nisar_product_info
 from .sensors.nisar_h5_tif import nisar_h5_tif
-
+from .sensors.eos04 import import_eos04_l1
+from .sensors.eos04_meta import eos04_field_map, check_eos04_geolocation
 """ Importing preprocessing modules """
 from .preprocess import convert_T3_C3,convert_C3_T3, convert_S, clip, convert_C, convert_T
 from .preprocess.filters import filter_boxcar, filter_refined_lee
@@ -46,6 +47,11 @@ from .analysis import signature_fp, plot_h_alpha_dp, plot_h_a_alpha_fp, pauli_rg
 """ Importing utils """
 from .utils import time_it, read_rst
 from  .utils.h5_info import h5_info
+
+""" Metadata, processing history and geocoding """
+from .meta import read_meta, show_history
+from .geocoding import geocode
+from .utils.export_cog import export_cog
 __all__ = [
     # SENSORS
     'import_uavsar_grd', 'import_uavsar_mlc','import_isro_asar',  'import_esar_gtc',
@@ -54,6 +60,7 @@ __all__ = [
     'import_alos2_fbd_l11','import_alos2_hbq_l11', 'import_alos2_wbd_l11',
     'import_chyaan2_fp','import_chyaan2_cp',
     'import_rs2_fp',  
+    'import_eos04_l1', 'eos04_field_map', 'check_eos04_geolocation',
     'import_risat_l11','import_alos1_l11', 'import_s1_grd',
     'import_biomass_l1a','import_biomass_l1b',
     'import_alos4_uwd_l11',
@@ -81,6 +88,8 @@ __all__ = [
     # DUAL-CO-POL
     'mf3cd' ,
 
-    'prepare_dem',   
+    'prepare_dem',
+    # METADATA / GEOCODING
+    'geocode', 'read_meta', 'show_history', 'export_cog',
     
 ]

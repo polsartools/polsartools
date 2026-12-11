@@ -4,10 +4,21 @@ from polsartools.tests.test_filters import test_filters_processing
 from tqdm import tqdm
 
 
+def test_geocoding_processing(verbose=False, silent=True):
+    """Metadata / history / Range-Doppler geocoding tests (pytest based)."""
+    import os
+    import pytest
+    d = os.path.dirname(os.path.abspath(__file__))
+    here = [os.path.join(d, "test_geocoding.py"), os.path.join(d, "test_eos04_geocoding.py")]
+    rc = pytest.main(here + ["-q"] + (["-p", "no:warnings"] if silent else []))
+    assert rc == 0, f"geocoding tests failed (pytest exit code {rc})"
+
+
 def test_all(verbose=False, silent=True):
     steps = [
         ("Utils Test", test_utils_processing),
         ("Filters Test", test_filters_processing),
+        ("Geocoding Test", test_geocoding_processing),
     ]
 
     results = []

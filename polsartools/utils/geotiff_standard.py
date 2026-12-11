@@ -49,27 +49,28 @@ def save_polarimetric_geotiff(output_path, matrices, metadata, x_size, y_size, p
     dataset.FlushCache()
     print(f"Polarimetric GeoTIFF saved as {output_path}")
 
-# Example Call for S2
-save_polarimetric_geotiff(
-    "s2_polarimetric_data.tif",
-    {
-        "S11_real": np.random.rand(100, 100),
-        "S11_imag": np.random.rand(100, 100),
-        "S12_real": np.random.rand(100, 100),
-        "S12_imag": np.random.rand(100, 100),
-        "S21_real": np.random.rand(100, 100),
-        "S21_imag": np.random.rand(100, 100),
-        "S22_real": np.random.rand(100, 100),
-        "S22_imag": np.random.rand(100, 100),
-    },
-    {
-        "sensor": "NISAR",
-        "date_acquired": "2025-06-10",
-        "matrix_type": "S2",
-        "polarization": "monostatic",
-        "processing_steps": "Multi-look applied",
-        "azlks": 3,
-        "rglks": 4
-    },
-    100, 100, "EPSG:4326", (0, 10, 0, 0, 0, -10)
-)
+if __name__ == "__main__":  # example only; previously ran on import
+    # Example Call for S2
+    save_polarimetric_geotiff(
+        "s2_polarimetric_data.tif",
+        {
+            "S11_real": np.random.rand(100, 100),
+            "S11_imag": np.random.rand(100, 100),
+            "S12_real": np.random.rand(100, 100),
+            "S12_imag": np.random.rand(100, 100),
+            "S21_real": np.random.rand(100, 100),
+            "S21_imag": np.random.rand(100, 100),
+            "S22_real": np.random.rand(100, 100),
+            "S22_imag": np.random.rand(100, 100),
+        },
+        {
+            "sensor": "NISAR",
+            "date_acquired": "2025-06-10",
+            "matrix_type": "S2",
+            "polarization": "monostatic",
+            "processing_steps": "Multi-look applied",
+            "azlks": 3,
+            "rglks": 4
+        },
+        100, 100, "EPSG:4326", (0, 10, 0, 0, 0, -10)
+    )

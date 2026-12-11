@@ -125,6 +125,15 @@ def process_chunks_parallel(
 
         if post_proc:
             post_proc(input_filepaths, output_filepaths)
+
+        # processing history + geometry bookkeeping (best effort, never raises)
+        from polsartools.meta.history import propagate
+        effect = None
+        if (output_width, output_height) != (raster_width, raster_height):
+            az = proc_kwargs.get('azlks') or max(1, raster_height // max(1, output_height))
+            rg = proc_kwargs.get('rglks') or max(1, raster_width // max(1, output_width))
+            effect = {"kind": "multilook", "azlks": int(az), "rglks": int(rg)}
+        propagate(input_filepaths, output_filepaths, effect=effect)
     else:
         return merged_arrays
 

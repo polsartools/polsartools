@@ -106,6 +106,9 @@ def clip(folder_path, output_folder=None,
 
     ref_shape = max(shape_counter.items(), key=lambda x: x[1])[0]
 
+    # processing-history bookkeeping
+    _pst_in, _pst_out, _pst_effect = [], [], None
+
     # process matching rasters
     for filename in os.listdir(folder_path):
         if not any(filename.lower().endswith(ext) for ext in raster_exts):
@@ -143,6 +146,8 @@ def clip(folder_path, output_folder=None,
             )
             gdal.Warp(output_path, dataset, options=warp_options)
             print(f"Saved file {output_path}")
+            _pst_in.append(input_path); _pst_out.append(output_path)
+            _pst_effect = {"kind": "unknown"}
 
 
             continue
@@ -229,4 +234,12 @@ def clip(folder_path, output_folder=None,
         out_ds.SetGeoTransform(new_gt)
         out_ds.SetProjection(projection)
         out_ds.FlushCache()
+        out_ds = None
         print(f"Saved file {output_path}")
+        _pst_in.append(input_path); _pst_out.append(output_path)
+        if _pst_effect is None:
+            _pst_effect = {"kind": "crop", "row0": int(yoff), "col0": int(xoff),
+                           "rows": int(ysize), "cols": int(xsize)}
+
+    from polsartools.meta.history import propagate
+    propagate(_pst_in, _pst_out, effect=_pst_effect)

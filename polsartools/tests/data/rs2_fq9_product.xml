@@ -1,0 +1,4700 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<product xmlns="http://www.rsi.ca/rs2/prod/xml/schemas" copyright="RADARSAT-2 Data and Products (c) MacDonald, Dettwiler and Associates Ltd., 2008 - All Rights Reserved." xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.rsi.ca/rs2/prod/xml/schemas schemas/rs2prod_product.xsd">
+	<productId>PDS_00058900</productId>
+	<documentIdentifier>RN-RP-51-27, Issue 1/2</documentIdentifier>
+	<sourceAttributes>
+		<satellite>RADARSAT-2</satellite>
+		<sensor>SAR</sensor>
+		<inputDatasetId>61597</inputDatasetId>
+		<imageId>4772</imageId>
+		<inputDatasetFacilityId>GATN</inputDatasetFacilityId>
+		<beamModeId>616</beamModeId>
+		<beamModeMnemonic>FQ9</beamModeMnemonic>
+		<rawDataStartTime>2008-04-09T02:01:28.408823Z</rawDataStartTime>
+		<radarParameters>
+			<acquisitionType>Fine Quad Polarization</acquisitionType>
+			<beams>Q9</beams>
+			<polarizations>HH VV HV VH</polarizations>
+			<pulses>30short</pulses>
+			<rank beam="Q9">16</rank>
+			<settableGain beam="Q9" pole="HH" wing="Combined" units="dB">-1.349999992092401e+01</settableGain>
+			<settableGain beam="Q9" pole="HV" wing="Combined" units="dB">-1.349999992092401e+01</settableGain>
+			<settableGain beam="Q9" pole="VH" wing="Combined" units="dB">-1.349999992092401e+01</settableGain>
+			<settableGain beam="Q9" pole="VV" wing="Combined" units="dB">-1.349999992092401e+01</settableGain>
+			<radarCenterFrequency units="Hz">5.404999242769673e+09</radarCenterFrequency>
+			<pulseRepetitionFrequency beam="Q9" units="Hz">2.763518554687500e+03</pulseRepetitionFrequency>
+			<pulseLength pulse="30short" units="s">2.080838775634766e-05</pulseLength>
+			<pulseBandwidth pulse="30short" units="Hz">3.002442203000000e+07</pulseBandwidth>
+			<antennaPointing>Right</antennaPointing>
+			<adcSamplingRate pulse="30short" units="Hz">3.166992187500000e+07</adcSamplingRate>
+			<yawSteeringFlag>YawSteeringOn</yawSteeringFlag>
+			<geodeticFlag>Off-Geocentric</geodeticFlag>
+			<rawBitsPerSample>3</rawBitsPerSample>
+			<samplesPerEchoLine beam="Q9">3468</samplesPerEchoLine>
+			<referenceNoiseLevel incidenceAngleCorrection="Beta Nought">
+				<pixelFirstNoiseValue>0</pixelFirstNoiseValue>
+				<stepSize>29</stepSize>
+				<numberOfNoiseLevelValues>98</numberOfNoiseLevelValues>
+				<noiseLevelValues units="dB">-3.09398308e+01 -3.10945892e+01 -3.12492008e+01 -3.13943996e+01 -3.15382900e+01 -3.16811409e+01 -3.18146591e+01 -3.19480591e+01 -3.20785408e+01 -3.22018814e+01 -3.23250999e+01 -3.24437294e+01 -3.25572014e+01 -3.26705589e+01 -3.27777901e+01 -3.28816490e+01 -3.29854202e+01 -3.30816498e+01 -3.31761589e+01 -3.32705803e+01 -3.33561897e+01 -3.34415817e+01 -3.35256691e+01 -3.36021996e+01 -3.36786613e+01 -3.37525902e+01 -3.38203697e+01 -3.38880882e+01 -3.39521484e+01 -3.40113487e+01 -3.40704994e+01 -3.41249390e+01 -3.41757088e+01 -3.42264290e+01 -3.42714882e+01 -3.43139610e+01 -3.43563805e+01 -3.43922691e+01 -3.44265518e+01 -3.44608002e+01 -3.44877090e+01 -3.45139084e+01 -3.45399513e+01 -3.45581703e+01 -3.45763702e+01 -3.45936890e+01 -3.46039810e+01 -3.46142616e+01 -3.46229897e+01 -3.46254196e+01 -3.46278381e+01 -3.46281013e+01 -3.46227112e+01 -3.46173210e+01 -3.46092300e+01 -3.45960693e+01 -3.45829010e+01 -3.45665512e+01 -3.45456200e+01 -3.45247116e+01 -3.45001793e+01 -3.44715004e+01 -3.44428406e+01 -3.44101906e+01 -3.43737717e+01 -3.43373718e+01 -3.42966499e+01 -3.42524605e+01 -3.42083015e+01 -3.41595612e+01 -3.41075706e+01 -3.40556297e+01 -3.39988708e+01 -3.39390488e+01 -3.38792801e+01 -3.38145294e+01 -3.37468109e+01 -3.36791496e+01 -3.36063995e+01 -3.35307198e+01 -3.34551086e+01 -3.33743401e+01 -3.32906113e+01 -3.32069511e+01 -3.31181412e+01 -3.30262489e+01 -3.29344482e+01 -3.28375397e+01 -3.27373810e+01 -3.26373215e+01 -3.25322609e+01 -3.24236908e+01 -3.23152084e+01 -3.22019310e+01 -3.20847893e+01 -3.19677391e+01 -3.18461494e+01 -3.17202492e+01</noiseLevelValues>
+			</referenceNoiseLevel>
+			<referenceNoiseLevel incidenceAngleCorrection="Sigma Nought">
+				<pixelFirstNoiseValue>0</pixelFirstNoiseValue>
+				<stepSize>29</stepSize>
+				<numberOfNoiseLevelValues>98</numberOfNoiseLevelValues>
+				<noiseLevelValues units="dB">-3.42202415e+01 -3.43722610e+01 -3.45241394e+01 -3.46665993e+01 -3.48077698e+01 -3.49478989e+01 -3.50787010e+01 -3.52093811e+01 -3.53371582e+01 -3.54578018e+01 -3.55783310e+01 -3.56942711e+01 -3.58050499e+01 -3.59157219e+01 -3.60202599e+01 -3.61214485e+01 -3.62225494e+01 -3.63161201e+01 -3.64079704e+01 -3.64997292e+01 -3.65826912e+01 -3.66654205e+01 -3.67468681e+01 -3.68207588e+01 -3.68945885e+01 -3.69658890e+01 -3.70310516e+01 -3.70961418e+01 -3.71575890e+01 -3.72141685e+01 -3.72707100e+01 -3.73225517e+01 -3.73707199e+01 -3.74188385e+01 -3.74613190e+01 -3.75011902e+01 -3.75410309e+01 -3.75743484e+01 -3.76060600e+01 -3.76377296e+01 -3.76620789e+01 -3.76857109e+01 -3.77092018e+01 -3.77248688e+01 -3.77405205e+01 -3.77552910e+01 -3.77630501e+01 -3.77707901e+01 -3.77769814e+01 -3.77768784e+01 -3.77767792e+01 -3.77745209e+01 -3.77666206e+01 -3.77587204e+01 -3.77481194e+01 -3.77324486e+01 -3.77167892e+01 -3.76979408e+01 -3.76745186e+01 -3.76511192e+01 -3.76240997e+01 -3.75929489e+01 -3.75618210e+01 -3.75266991e+01 -3.74878006e+01 -3.74489403e+01 -3.74057617e+01 -3.73591194e+01 -3.73125000e+01 -3.72613106e+01 -3.72068710e+01 -3.71525002e+01 -3.70933113e+01 -3.70310516e+01 -3.69688492e+01 -3.69016685e+01 -3.68315392e+01 -3.67614594e+01 -3.66862907e+01 -3.66082115e+01 -3.65301895e+01 -3.64470215e+01 -3.63608894e+01 -3.62748413e+01 -3.61836319e+01 -3.60893707e+01 -3.59951706e+01 -3.58958893e+01 -3.57933502e+01 -3.56909103e+01 -3.55834885e+01 -3.54725494e+01 -3.53617096e+01 -3.52460709e+01 -3.51265793e+01 -3.50071793e+01 -3.48832397e+01 -3.47550011e+01</noiseLevelValues>
+			</referenceNoiseLevel>
+			<referenceNoiseLevel incidenceAngleCorrection="Gamma">
+				<pixelFirstNoiseValue>0</pixelFirstNoiseValue>
+				<stepSize>29</stepSize>
+				<numberOfNoiseLevelValues>98</numberOfNoiseLevelValues>
+				<noiseLevelValues units="dB">-3.36786003e+01 -3.38298492e+01 -3.39809494e+01 -3.41226311e+01 -3.42630310e+01 -3.44023705e+01 -3.45323982e+01 -3.46623116e+01 -3.47893105e+01 -3.49091682e+01 -3.50289307e+01 -3.51440811e+01 -3.52540894e+01 -3.53639793e+01 -3.54677505e+01 -3.55681686e+01 -3.56684914e+01 -3.57612801e+01 -3.58523598e+01 -3.59433403e+01 -3.60255318e+01 -3.61074905e+01 -3.61881599e+01 -3.62612801e+01 -3.63343315e+01 -3.64048500e+01 -3.64692307e+01 -3.65335617e+01 -3.65942307e+01 -3.66500397e+01 -3.67057991e+01 -3.67568703e+01 -3.68042603e+01 -3.68516083e+01 -3.68933105e+01 -3.69324188e+01 -3.69714813e+01 -3.70040207e+01 -3.70349617e+01 -3.70658607e+01 -3.70894318e+01 -3.71123009e+01 -3.71350098e+01 -3.71498985e+01 -3.71647797e+01 -3.71787682e+01 -3.71857605e+01 -3.71927299e+01 -3.71981506e+01 -3.71972694e+01 -3.71963997e+01 -3.71933708e+01 -3.71846886e+01 -3.71760292e+01 -3.71646500e+01 -3.71482010e+01 -3.71317711e+01 -3.71121597e+01 -3.70879593e+01 -3.70637894e+01 -3.70359993e+01 -3.70040703e+01 -3.69721718e+01 -3.69362793e+01 -3.68966103e+01 -3.68569794e+01 -3.68130302e+01 -3.67656097e+01 -3.67182312e+01 -3.66662598e+01 -3.66110611e+01 -3.65559082e+01 -3.64959488e+01 -3.64329185e+01 -3.63699493e+01 -3.63019981e+01 -3.62310905e+01 -3.61602516e+01 -3.60843201e+01 -3.60054588e+01 -3.59266701e+01 -3.58427200e+01 -3.57558289e+01 -3.56690102e+01 -3.55770302e+01 -3.54819908e+01 -3.53870316e+01 -3.52869682e+01 -3.51836700e+01 -3.50804596e+01 -3.49722710e+01 -3.48605614e+01 -3.47489510e+01 -3.46325493e+01 -3.45122795e+01 -3.43921204e+01 -3.42674103e+01 -3.41384010e+01</noiseLevelValues>
+			</referenceNoiseLevel>
+		</radarParameters>
+		<rawDataAttributes>
+			<numberOfInputDataGaps>0</numberOfInputDataGaps>
+			<gapSize>100</gapSize>
+			<numberOfMissingLines pole="HH">0</numberOfMissingLines>
+			<numberOfMissingLines pole="HV">0</numberOfMissingLines>
+			<numberOfMissingLines pole="VH">0</numberOfMissingLines>
+			<numberOfMissingLines pole="VV">0</numberOfMissingLines>
+			<rawDataAnalysis pole="HH" wing="Combined" pulse="30short">
+				<bias dataStream="Real">-4.70642090e-01</bias>
+				<bias dataStream="Imaginary">-1.44501352e+00</bias>
+				<standardDeviation dataStream="Real">3.34483528e+01</standardDeviation>
+				<standardDeviation dataStream="Imaginary">3.55901070e+01</standardDeviation>
+				<gainImbalance>8.832647535800255e-01</gainImbalance>
+				<phaseOrthogonality units="deg">-2.61242414e+00</phaseOrthogonality>
+				<rawDataHistogram dataStream="Real">0 0 0 0 0 0 0 20813 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 7631 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 13922 0 0 0 0 0 0 21613 0 0 0 0 0 0 19584 0 0 0 0 17164 0 0 0 0 0 17963 0 0 0 0 32061 0 0 0 0 23422 0 0 36667 42218 0 0 0 14834 0 34554 38017 0 0 4500 0 0 108452 0 0 356 0 114036 0 0 2808 0 85491 0 3591 0 100797 48658 2331 63124 49931 16479 91890 8 1921 122530 106764 2278 132911 80505 25922 1723 31598 14368 692 884 779 432 9820 22693 1768 25663 78891 131015 1712 106175 122428 1777 12 92128 15999 49781 61892 2175 48812 98173 0 3369 0 83016 0 2502 0 0 111643 0 298 0 0 105824 0 0 4010 0 0 36214 34241 0 13239 0 0 0 40481 37046 0 0 21431 0 0 0 0 30841 0 0 0 0 16345 0 0 0 0 0 16655 0 0 0 0 17652 0 0 0 0 0 0 21329 0 0 0 0 0 0 12762 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 6868 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 19342 0 0 0 0 0 0 0</rawDataHistogram>
+				<rawDataHistogram dataStream="Imaginary">0 0 0 0 0 0 0 25570 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 11009 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 19574 0 0 0 0 0 0 22713 0 0 0 0 0 0 27845 0 0 0 0 19095 0 0 0 0 0 25668 0 0 0 0 35782 0 0 0 0 33655 0 0 35730 47253 0 0 0 20854 0 34427 42858 0 0 6478 0 0 114169 0 0 543 0 118823 0 0 2962 0 86142 0 4076 0 101965 45496 2722 63523 46764 16588 87025 10 1842 116328 100500 3396 126490 76145 24969 1963 33925 15643 801 661 462 212 7282 18221 1554 23512 73172 120133 1589 97992 112060 1642 6 85142 14922 46006 58224 2176 44993 93383 0 3388 0 80177 0 2649 0 0 107795 0 394 0 0 104206 0 0 4935 0 0 37872 33406 0 16080 0 0 0 42768 35205 0 0 25902 0 0 0 0 32862 0 0 0 0 20192 0 0 0 0 0 17427 0 0 0 0 22615 0 0 0 0 0 0 21965 0 0 0 0 0 0 16363 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 8770 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 22608 0 0 0 0 0 0 0</rawDataHistogram>
+			</rawDataAnalysis>
+			<rawDataAnalysis pole="HV" wing="Combined" pulse="30short">
+				<bias dataStream="Real">-6.26036882e-01</bias>
+				<bias dataStream="Imaginary">-1.06330979e+00</bias>
+				<standardDeviation dataStream="Real">1.15039272e+01</standardDeviation>
+				<standardDeviation dataStream="Imaginary">1.23419313e+01</standardDeviation>
+				<gainImbalance>8.688124063373017e-01</gainImbalance>
+				<phaseOrthogonality units="deg">-3.21276045e+00</phaseOrthogonality>
+				<rawDataHistogram dataStream="Real">0 0 0 0 0 0 0 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 58 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 259 0 0 0 0 0 0 13 0 0 0 0 0 0 364 0 0 0 0 166 0 0 0 0 0 289 0 0 0 0 670 0 0 0 0 1013 0 0 18 770 0 0 0 5403 0 366 652 0 0 18115 0 0 3578 0 0 14367 0 13591 0 0 21051 0 44186 0 8001 0 34815 32 12707 70513 3667 76799 18943 8776 75205 76760 18128 37638 50747 62546 163628 120802 256830 171198 203478 73740 38489 158168 139237 218096 108579 144513 48802 44796 32147 12372 68998 67169 6100 16130 71276 2728 62387 9331 33 30516 0 6098 0 39477 0 16391 0 0 12294 0 11323 0 0 3375 0 0 14761 0 0 584 356 0 4468 0 0 0 743 21 0 0 944 0 0 0 0 639 0 0 0 0 276 0 0 0 0 0 180 0 0 0 0 288 0 0 0 0 0 0 6 0 0 0 0 0 0 218 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 48 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0</rawDataHistogram>
+				<rawDataHistogram dataStream="Imaginary">0 0 0 0 0 0 0 5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 94 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 415 0 0 0 0 0 0 13 0 0 0 0 0 0 524 0 0 0 0 196 0 0 0 0 0 443 0 0 0 0 724 0 0 0 0 1603 0 0 18 828 0 0 0 7919 0 355 693 0 0 25790 0 0 3999 0 0 20373 0 14992 0 0 29372 0 49381 0 11410 0 37786 26 18040 74786 5012 76578 20948 12270 77718 78954 25054 39259 50622 77765 170179 118810 259880 167829 192366 65231 34150 136978 122590 197716 100122 134122 46396 42069 30956 12966 66598 65820 7055 16552 69762 3083 62935 11157 29 31871 0 7487 0 41740 0 20576 0 0 12884 0 14693 0 0 3461 0 0 19320 0 0 637 342 0 5915 0 0 0 806 20 0 0 1150 0 0 0 0 677 0 0 0 0 336 0 0 0 0 0 194 0 0 0 0 413 0 0 0 0 0 0 13 0 0 0 0 0 0 325 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 64 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 0 0 0 0 0</rawDataHistogram>
+			</rawDataAnalysis>
+			<rawDataAnalysis pole="VH" wing="Combined" pulse="30short">
+				<bias dataStream="Real">-4.66649383e-01</bias>
+				<bias dataStream="Imaginary">-1.41698635e+00</bias>
+				<standardDeviation dataStream="Real">1.11291714e+01</standardDeviation>
+				<standardDeviation dataStream="Imaginary">1.18812284e+01</standardDeviation>
+				<gainImbalance>8.774107728513378e-01</gainImbalance>
+				<phaseOrthogonality units="deg">-2.21489024e+00</phaseOrthogonality>
+				<rawDataHistogram dataStream="Real">0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 43 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 261 0 0 0 0 0 0 0 0 0 0 0 0 0 335 0 0 0 0 117 0 0 0 0 0 301 0 0 0 0 595 0 0 0 0 683 0 0 0 748 0 0 0 3759 0 257 640 0 0 16055 0 0 2628 0 0 14594 0 9860 0 0 21465 0 39939 0 8720 0 32907 0 13009 63670 3608 70005 20529 8425 77566 79967 18144 40214 50093 49207 150986 122605 265690 173878 196713 78363 45517 166182 151486 233600 113660 137745 38906 45830 36029 13698 73536 71479 6329 18258 66305 2930 58278 10441 0 30115 0 7116 0 36304 0 17774 0 0 9011 0 12286 0 0 2476 0 0 13639 0 0 636 268 0 3056 0 0 0 706 0 0 0 577 0 0 0 0 570 0 0 0 0 281 0 0 0 0 0 120 0 0 0 0 281 0 0 0 0 0 0 0 0 0 0 0 0 0 209 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 31 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0</rawDataHistogram>
+				<rawDataHistogram dataStream="Imaginary">0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 71 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 358 0 0 0 0 0 0 0 0 0 0 0 0 0 483 0 0 0 0 131 0 0 0 0 0 454 0 0 0 0 669 0 0 0 0 924 0 0 0 823 0 0 0 5533 0 275 736 0 0 24441 0 0 2837 0 0 21796 0 11049 0 0 32459 0 46380 0 13498 0 37983 0 20704 71921 5796 71527 23969 13418 83376 84953 29363 44498 53523 74270 172739 125904 286933 184329 202078 54610 31503 130415 121235 198512 101202 121441 33418 40924 32457 12237 67625 66523 6298 17096 62506 2849 55481 10942 0 29730 0 7710 0 36541 0 20298 0 0 9163 0 14415 0 0 2535 0 0 16258 0 0 590 249 0 4043 0 0 0 696 0 0 0 771 0 0 0 0 629 0 0 0 0 307 0 0 0 0 0 143 0 0 0 0 387 0 0 0 0 0 0 0 0 0 0 0 0 0 269 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 35 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0</rawDataHistogram>
+			</rawDataAnalysis>
+			<rawDataAnalysis pole="VV" wing="Combined" pulse="30short">
+				<bias dataStream="Real">-6.88721001e-01</bias>
+				<bias dataStream="Imaginary">-1.10555017e+00</bias>
+				<standardDeviation dataStream="Real">3.21138115e+01</standardDeviation>
+				<standardDeviation dataStream="Imaginary">3.44288063e+01</standardDeviation>
+				<gainImbalance>8.700411068333302e-01</gainImbalance>
+				<phaseOrthogonality units="deg">-3.48665953e+00</phaseOrthogonality>
+				<rawDataHistogram dataStream="Real">0 0 0 0 0 0 0 7763 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 6397 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 16070 0 0 0 0 0 0 10511 0 0 0 0 0 0 32334 0 0 0 0 14864 0 0 0 0 0 24654 0 0 0 0 37305 0 0 0 0 22938 0 0 18600 69528 0 0 0 4561 0 29923 52346 0 0 983 0 0 116488 0 0 1299 0 148916 0 0 3557 0 106021 0 2562 0 90325 24433 912 19605 42200 3127 110341 0 1377 201119 145121 3646 117576 24024 5101 7223 34455 5494 668 791 687 437 3350 22828 4826 4741 23645 116000 1547 144865 198331 827 0 109592 2833 42309 18821 856 24553 87151 0 2257 0 101535 0 3177 0 0 144480 0 1097 0 0 112303 0 0 823 0 0 48783 28985 0 4038 0 0 0 66222 18281 0 0 20148 0 0 0 0 35922 0 0 0 0 21651 0 0 0 0 0 14016 0 0 0 0 28529 0 0 0 0 0 0 10134 0 0 0 0 0 0 13783 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5770 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 6953 0 0 0 0 0 0 0</rawDataHistogram>
+				<rawDataHistogram dataStream="Imaginary">0 0 0 0 0 0 0 9982 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 9190 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 22289 0 0 0 0 0 0 11016 0 0 0 0 0 0 45012 0 0 0 0 16098 0 0 0 0 0 34098 0 0 0 0 41764 0 0 0 0 31158 0 0 17924 77078 0 0 0 6317 0 29057 57571 0 0 1283 0 0 120083 0 0 1315 0 147796 0 0 3766 0 104543 0 2791 0 89391 22687 1001 19297 39380 2932 102621 0 1493 188677 134660 4125 110183 22507 4752 7095 33236 5457 703 745 549 296 3191 22045 4806 4544 21769 107160 1680 133927 182730 828 0 101044 2767 38870 18046 890 22481 83757 0 2392 0 99327 0 3414 0 0 141494 0 1235 0 0 112989 0 0 1069 0 0 52356 28536 0 5239 0 0 0 70892 17741 0 0 25895 0 0 0 0 38600 0 0 0 0 28755 0 0 0 0 0 15476 0 0 0 0 37989 0 0 0 0 0 0 10516 0 0 0 0 0 0 19138 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 7857 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 8881 0 0 0 0 0 0 0</rawDataHistogram>
+			</rawDataAnalysis>
+		</rawDataAttributes>
+		<orbitAndAttitude>
+			<orbitInformation>
+				<passDirection>Ascending</passDirection>
+				<orbitDataSource>Downlinked</orbitDataSource>
+				<orbitDataFile>01665_PRED.ORB</orbitDataFile>
+				<stateVector>
+					<timeStamp>2008-04-09T02:01:28.408000Z</timeStamp>
+					<xPosition units="m">-3.432074494374438e+06</xPosition>
+					<yPosition units="m">-4.620626577280351e+06</yPosition>
+					<zPosition units="m">4.269914514329308e+06</zPosition>
+					<xVelocity units="m/s">1.159518135588494e+03</xVelocity>
+					<yVelocity units="m/s">4.588273307839201e+03</yVelocity>
+					<zVelocity units="m/s">5.880688524411431e+03</zVelocity>
+				</stateVector>
+				<stateVector>
+					<timeStamp>2008-04-09T02:01:31.124500Z</timeStamp>
+					<xPosition units="m">-3.428908562891081e+06</xPosition>
+					<yPosition units="m">-4.608144750052419e+06</yPosition>
+					<zPosition units="m">4.285872266484801e+06</zPosition>
+					<xVelocity units="m/s">1.171370001496653e+03</xVelocity>
+					<yVelocity units="m/s">4.601304898340114e+03</yVelocity>
+					<zVelocity units="m/s">5.868084984247022e+03</zVelocity>
+				</stateVector>
+				<stateVector>
+					<timeStamp>2008-04-09T02:01:33.841000Z</timeStamp>
+					<xPosition units="m">-3.425710461365063e+06</xPosition>
+					<yPosition units="m">-4.595627411524390e+06</yPosition>
+					<zPosition units="m">4.301795658772575e+06</zPosition>
+					<xVelocity units="m/s">1.183217830322044e+03</xVelocity>
+					<yVelocity units="m/s">4.614295477661470e+03</yVelocity>
+					<zVelocity units="m/s">5.855435112545088e+03</zVelocity>
+				</stateVector>
+				<stateVector>
+					<timeStamp>2008-04-09T02:01:36.557500Z</timeStamp>
+					<xPosition units="m">-3.422480190841693e+06</xPosition>
+					<yPosition units="m">-4.583074558809470e+06</yPosition>
+					<zPosition units="m">4.317684690044733e+06</zPosition>
+					<xVelocity units="m/s">1.195061492902268e+03</xVelocity>
+					<yVelocity units="m/s">4.627244290992434e+03</yVelocity>
+					<zVelocity units="m/s">5.842738004756495e+03</zVelocity>
+				</stateVector>
+				<stateVector>
+					<timeStamp>2008-04-09T02:01:39.274000Z</timeStamp>
+					<xPosition units="m">-3.419217751140601e+06</xPosition>
+					<yPosition units="m">-4.570486189114885e+06</yPosition>
+					<zPosition units="m">4.333539363501732e+06</zPosition>
+					<xVelocity units="m/s">1.206900990803139e+03</xVelocity>
+					<yVelocity units="m/s">4.640151346272880e+03</yVelocity>
+					<zVelocity units="m/s">5.829993670406395e+03</zVelocity>
+				</stateVector>
+			</orbitInformation>
+			<attitudeInformation>
+				<attitudeDataSource>Downlink</attitudeDataSource>
+				<attitudeOffsetsApplied>true</attitudeOffsetsApplied>
+				<attitudeAngles>
+					<timeStamp>2008-04-09T02:01:28.408000Z</timeStamp>
+					<yaw units="deg">-3.128041056847003e+00</yaw>
+					<roll units="deg">-2.980255671298000e+01</roll>
+					<pitch units="deg">-2.901436900127246e-04</pitch>
+				</attitudeAngles>
+				<attitudeAngles>
+					<timeStamp>2008-04-09T02:01:31.124500Z</timeStamp>
+					<yaw units="deg">-3.122000877853521e+00</yaw>
+					<roll units="deg">-2.980267134378993e+01</roll>
+					<pitch units="deg">-1.451779594418305e-04</pitch>
+				</attitudeAngles>
+				<attitudeAngles>
+					<timeStamp>2008-04-09T02:01:33.841000Z</timeStamp>
+					<yaw units="deg">-3.115024458786556e+00</yaw>
+					<roll units="deg">-2.980337771341533e+01</roll>
+					<pitch units="deg">-9.858371876554708e-04</pitch>
+				</attitudeAngles>
+				<attitudeAngles>
+					<timeStamp>2008-04-09T02:01:36.557500Z</timeStamp>
+					<yaw units="deg">-3.107544504492131e+00</yaw>
+					<roll units="deg">-2.980367982257268e+01</roll>
+					<pitch units="deg">-1.018568709522193e-03</pitch>
+				</attitudeAngles>
+				<attitudeAngles>
+					<timeStamp>2008-04-09T02:01:39.274000Z</timeStamp>
+					<yaw units="deg">-3.100247001799074e+00</yaw>
+					<roll units="deg">-2.980367134420586e+01</roll>
+					<pitch units="deg">-3.059365690576872e-04</pitch>
+				</attitudeAngles>
+			</attitudeInformation>
+		</orbitAndAttitude>
+	</sourceAttributes>
+	<imageGenerationParameters>
+		<generalProcessingInformation>
+			<productType>SLC</productType>
+			<processingFacility>GSS</processingFacility>
+			<processingTime>2008-04-09T11:58:20.000000Z</processingTime>
+			<softwareVersion>7.9.1</softwareVersion>
+		</generalProcessingInformation>
+		<sarProcessingInformation>
+			<lutApplied>Constant-beta</lutApplied>
+			<elevationPatternCorrection>true</elevationPatternCorrection>
+			<rangeSpreadingLossCorrection>true</rangeSpreadingLossCorrection>
+			<pulseDependantGainCorrection>true</pulseDependantGainCorrection>
+			<receiverSettableGain>true</receiverSettableGain>
+			<rawDataCorrection>true</rawDataCorrection>
+			<rangeReferenceFunctionSource>Nominal Chirp</rangeReferenceFunctionSource>
+			<interPolarizationMatricesCorrection>true</interPolarizationMatricesCorrection>
+			<dopplerSource>Adaptive Analysis</dopplerSource>
+			<dopplerAmbiguityComputed>false</dopplerAmbiguityComputed>
+			<dopplerAmbiguityUsed>false</dopplerAmbiguityUsed>
+			<estimatedRollAngleUsed>false</estimatedRollAngleUsed>
+			<radiometricSmoothingPerformed>false</radiometricSmoothingPerformed>
+			<zeroDopplerTimeFirstLine>2008-04-09T02:01:39.213120Z</zeroDopplerTimeFirstLine>
+			<zeroDopplerTimeLastLine>2008-04-09T02:01:28.780767Z</zeroDopplerTimeLastLine>
+			<numberOfLinesProcessed pole="HH">15009</numberOfLinesProcessed>
+			<numberOfLinesProcessed pole="VV">15009</numberOfLinesProcessed>
+			<numberOfLinesProcessed pole="HV">15009</numberOfLinesProcessed>
+			<numberOfLinesProcessed pole="VH">15009</numberOfLinesProcessed>
+			<samplingWindowStartTimeFirstRawLine beam="Q9" units="s">1.365964847363552e-04</samplingWindowStartTimeFirstRawLine>
+			<samplingWindowStartTimeLastRawLine beam="Q9" units="s">1.375437557816836e-04</samplingWindowStartTimeLastRawLine>
+			<numberOfSwstChanges beam="Q9">1</numberOfSwstChanges>
+			<numberOfRangeLooks>1</numberOfRangeLooks>
+			<rangeLookBandwidth units="Hz">3.002442000000000e+07</rangeLookBandwidth>
+			<totalProcessedRangeBandwidth units="Hz">3.002442000000000e+07</totalProcessedRangeBandwidth>
+			<numberOfAzimuthLooks>1</numberOfAzimuthLooks>
+			<scalarLookWeights>1.000000000000000e+00</scalarLookWeights>
+			<azimuthLookBandwidth units="Hz">8.550000000000000e+02</azimuthLookBandwidth>
+			<totalProcessedAzimuthBandwidth units="Hz">8.550000000000000e+02</totalProcessedAzimuthBandwidth>
+			<azimuthWindow>
+				<windowName>Kaiser</windowName>
+				<windowCoefficient>2.40000010e+00</windowCoefficient>
+			</azimuthWindow>
+			<rangeWindow>
+				<windowName>Kaiser</windowName>
+				<windowCoefficient>2.40000010e+00</windowCoefficient>
+			</rangeWindow>
+			<incidenceAngleNearRange units="deg">2.80245342e+01</incidenceAngleNearRange>
+			<incidenceAngleFarRange units="deg">2.98199596e+01</incidenceAngleFarRange>
+			<slantRangeNearEdge units="m">8.881938261133428e+05</slantRangeNearEdge>
+			<satelliteHeight units="m">7.962291250000000e+05</satelliteHeight>
+		</sarProcessingInformation>
+		<dopplerCentroid>
+			<timeOfDopplerCentroidEstimate>2008-04-09T02:01:33.996944Z</timeOfDopplerCentroidEstimate>
+			<dopplerAmbiguity>0</dopplerAmbiguity>
+			<dopplerAmbiguityConfidence>0.000000000000000e+00</dopplerAmbiguityConfidence>
+			<dopplerCentroidReferenceTime units="s">5.925169214600000e-03</dopplerCentroidReferenceTime>
+			<dopplerCentroidPolynomialPeriod units="s">8.869614535043926e-05</dopplerCentroidPolynomialPeriod>
+			<dopplerCentroidCoefficients>3.319382781125000e+02 -1.258582228200000e+05 4.580416771700000e+07</dopplerCentroidCoefficients>
+			<dopplerCentroidConfidence>9.882829189300537e-01</dopplerCentroidConfidence>
+		</dopplerCentroid>
+		<dopplerRateValues>
+			<dopplerRateReferenceTime units="s">5.925169214600000e-03</dopplerRateReferenceTime>
+			<dopplerRateValuesCoefficients>-2.042946456600000e+03 3.592667443449684e+05 -6.153319553500000e+07</dopplerRateValuesCoefficients>
+		</dopplerRateValues>
+		<chirp pole="HH" wing="Combined" pulse="30short">
+			<chirpQuality>
+				<replicaQualityValid>true</replicaQualityValid>
+				<crossCorrelationWidth>9.349116086959839e-01</crossCorrelationWidth>
+				<sideLobeLevel units="dB">-1.288973999023438e+01</sideLobeLevel>
+				<integratedSideLobeRatio units="dB">-1.012516975402832e+01</integratedSideLobeRatio>
+				<crossCorrelationPeakLoc>9.542570495605469e+01</crossCorrelationPeakLoc>
+			</chirpQuality>
+			<chirpPower units="dB">6.434373107568976e+01</chirpPower>
+			<amplitudeCoefficients>1.00000000e+00 -1.68571204e+03 -2.13974304e+08 -2.09973003e+13</amplitudeCoefficients>
+			<phaseCoefficients>7.19315290e-01 2.07476855e+04 -7.21529930e+11 -1.44351701e+13</phaseCoefficients>
+		</chirp>
+		<chirp pole="HV" wing="Combined" pulse="30short">
+			<chirpQuality>
+				<replicaQualityValid>true</replicaQualityValid>
+				<crossCorrelationWidth>9.340438246726990e-01</crossCorrelationWidth>
+				<sideLobeLevel units="dB">-1.324582958221436e+01</sideLobeLevel>
+				<integratedSideLobeRatio units="dB">-1.028100013732910e+01</integratedSideLobeRatio>
+				<crossCorrelationPeakLoc>9.497061920166016e+01</crossCorrelationPeakLoc>
+			</chirpQuality>
+			<chirpPower units="dB">6.446305424208549e+01</chirpPower>
+			<amplitudeCoefficients>1.00000000e+00 -1.52853796e+03 -6.27806000e+07 -1.23005095e+13</amplitudeCoefficients>
+			<phaseCoefficients>1.54074505e-01 -1.89495801e+03 -7.21556996e+11 1.02129499e+13</phaseCoefficients>
+		</chirp>
+		<chirp pole="VH" wing="Combined" pulse="30short">
+			<chirpQuality>
+				<replicaQualityValid>true</replicaQualityValid>
+				<crossCorrelationWidth>9.347894191741943e-01</crossCorrelationWidth>
+				<sideLobeLevel units="dB">-1.288589000701904e+01</sideLobeLevel>
+				<integratedSideLobeRatio units="dB">-1.011649036407471e+01</integratedSideLobeRatio>
+				<crossCorrelationPeakLoc>9.542583465576172e+01</crossCorrelationPeakLoc>
+			</chirpQuality>
+			<chirpPower units="dB">6.432810213600565e+01</chirpPower>
+			<amplitudeCoefficients>1.00000000e+00 -1.51547900e+03 -2.04459904e+08 -2.69857094e+13</amplitudeCoefficients>
+			<phaseCoefficients>7.18717813e-01 2.07653359e+04 -7.21529799e+11 -1.48995698e+13</phaseCoefficients>
+		</chirp>
+		<chirp pole="VV" wing="Combined" pulse="30short">
+			<chirpQuality>
+				<replicaQualityValid>true</replicaQualityValid>
+				<crossCorrelationWidth>9.337701201438904e-01</crossCorrelationWidth>
+				<sideLobeLevel units="dB">-1.325986003875732e+01</sideLobeLevel>
+				<integratedSideLobeRatio units="dB">-1.026914024353027e+01</integratedSideLobeRatio>
+				<crossCorrelationPeakLoc>9.497058105468750e+01</crossCorrelationPeakLoc>
+			</chirpQuality>
+			<chirpPower units="dB">6.447104824420028e+01</chirpPower>
+			<amplitudeCoefficients>1.00000000e+00 -1.90465698e+03 -5.82753600e+07 1.63308595e+12</amplitudeCoefficients>
+			<phaseCoefficients>1.54334694e-01 -1.84901196e+03 -7.21554702e+11 8.56935000e+12</phaseCoefficients>
+		</chirp>
+		<slantRangeToGroundRange>
+			<zeroDopplerAzimuthTime>2008-04-09T02:01:33.996944Z</zeroDopplerAzimuthTime>
+			<slantRangeTimeToFirstRangeSample units="s">5.925391399361640e-03</slantRangeTimeToFirstRangeSample>
+			<groundRangeOrigin units="m">0.000000000000000e+00</groundRangeOrigin>
+			<groundToSlantRangeCoefficients>8.881938261133428e+05 1.000000000000000e+00 0.000000000000000e+00 0.000000000000000e+00 0.000000000000000e+00 0.000000000000000e+00</groundToSlantRangeCoefficients>
+		</slantRangeToGroundRange>
+		<payloadCharacteristicsParameterFile>PCP_beam_E2007_12_14_00_00_00_G2008_04_07_00_00_00.xml</payloadCharacteristicsParameterFile>
+		<payloadCharacteristicsParameterFile>PCP_baq_E2007_12_14_00_00_00_G2008_01_08_00_00_00.xml</payloadCharacteristicsParameterFile>
+		<payloadCharacteristicsParameterFile>PCP_pulse_E2007_12_14_00_00_00_G2008_04_02_00_00_00.xml</payloadCharacteristicsParameterFile>
+		<payloadCharacteristicsParameterFile>PCP_polarimetric_E2007_12_14_00_00_00_G2008_02_11_00_00_00.xml</payloadCharacteristicsParameterFile>
+		<payloadCharacteristicsParameterFile>PCP_instrument_E2007_12_14_00_00_00_G2008_02_13_00_00_00.xml</payloadCharacteristicsParameterFile>
+	</imageGenerationParameters>
+	<imageAttributes>
+		<productFormat>GeoTIFF</productFormat>
+		<outputMediaInterleaving>BSQ</outputMediaInterleaving>
+		<rasterAttributes>
+			<dataType>Complex</dataType>
+			<bitsPerSample dataStream="Real">16</bitsPerSample>
+			<bitsPerSample dataStream="Imaginary">16</bitsPerSample>
+			<numberOfSamplesPerLine>2823</numberOfSamplesPerLine>
+			<numberOfLines>14416</numberOfLines>
+			<sampledPixelSpacing units="m">4.73307896e+00</sampledPixelSpacing>
+			<sampledLineSpacing units="m">4.82270813e+00</sampledLineSpacing>
+			<lineTimeOrdering>Decreasing</lineTimeOrdering>
+			<pixelTimeOrdering>Increasing</pixelTimeOrdering>
+		</rasterAttributes>
+		<geographicInformation>
+			<geolocationGrid>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>0.00000000e+00</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.811044968442803e+01</latitude>
+						<longitude units="deg">-1.226935112565396e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>0.00000000e+00</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.811432992968951e+01</latitude>
+						<longitude units="deg">-1.226691168956642e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>0.00000000e+00</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.811818707564967e+01</latitude>
+						<longitude units="deg">-1.226448336294818e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>0.00000000e+00</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.812202150273169e+01</latitude>
+						<longitude units="deg">-1.226206595326879e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>0.00000000e+00</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.812583357989964e+01</latitude>
+						<longitude units="deg">-1.225965927393103e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>0.00000000e+00</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.812962366853261e+01</latitude>
+						<longitude units="deg">-1.225726314187398e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>0.00000000e+00</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.813339211665200e+01</latitude>
+						<longitude units="deg">-1.225487738126684e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>0.00000000e+00</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.813713926620973e+01</latitude>
+						<longitude units="deg">-1.225250181894714e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>0.00000000e+00</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.814086544915668e+01</latitude>
+						<longitude units="deg">-1.225013628694777e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>0.00000000e+00</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.814457098883308e+01</latitude>
+						<longitude units="deg">-1.224778062165909e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>0.00000000e+00</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.814825620234209e+01</latitude>
+						<longitude units="deg">-1.224543466235702e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>0.00000000e+00</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.815192139256499e+01</latitude>
+						<longitude units="deg">-1.224309825632614e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>0.00000000e+00</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.815556686087480e+01</latitude>
+						<longitude units="deg">-1.224077125080286e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>0.00000000e+00</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.815919289910318e+01</latitude>
+						<longitude units="deg">-1.223845349812227e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+02</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.808771610524858e+01</latitude>
+						<longitude units="deg">-1.226876186137805e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+02</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.809159617066614e+01</latitude>
+						<longitude units="deg">-1.226632323120684e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+02</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.809545314288736e+01</latitude>
+						<longitude units="deg">-1.226389570643719e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+02</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.809928740222893e+01</latitude>
+						<longitude units="deg">-1.226147909461767e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+02</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.810309931755199e+01</latitude>
+						<longitude units="deg">-1.225907320922743e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+02</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.810688925013572e+01</latitude>
+						<longitude units="deg">-1.225667786728015e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+02</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.811065754790492e+01</latitude>
+						<longitude units="deg">-1.225429289301667e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+02</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.811440455271770e+01</latitude>
+						<longitude units="deg">-1.225191811334468e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+02</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.811813059643402e+01</latitude>
+						<longitude units="deg">-1.224955336036502e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+02</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.812183600230589e+01</latitude>
+						<longitude units="deg">-1.224719847053403e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+02</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.812552108735080e+01</latitude>
+						<longitude units="deg">-1.224485328319215e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+02</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.812918615436711e+01</latitude>
+						<longitude units="deg">-1.224251764568545e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+02</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.813283150464706e+01</latitude>
+						<longitude units="deg">-1.224019140531134e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+02</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.813645742994396e+01</latitude>
+						<longitude units="deg">-1.223787441446383e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+03</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.806498261568418e+01</latitude>
+						<longitude units="deg">-1.226817280331291e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+03</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.806886250282147e+01</latitude>
+						<longitude units="deg">-1.226573497823023e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+03</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.807271930285764e+01</latitude>
+						<longitude units="deg">-1.226330825448494e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+03</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.807655339600319e+01</latitude>
+						<longitude units="deg">-1.226089243970455e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+03</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.808036515101642e+01</latitude>
+						<longitude units="deg">-1.225848734744454e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+03</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.808415492907676e+01</latitude>
+						<longitude units="deg">-1.225609279479314e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+03</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.808792307801258e+01</latitude>
+						<longitude units="deg">-1.225370860606274e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+03</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.809166993958829e+01</latitude>
+						<longitude units="deg">-1.225133460823115e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+03</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.809539584557306e+01</latitude>
+						<longitude units="deg">-1.224897063346708e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+03</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.809910111913084e+01</latitude>
+						<longitude units="deg">-1.224661651829281e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+03</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.810278607719360e+01</latitude>
+						<longitude units="deg">-1.224427210211328e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+03</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.810645102247685e+01</latitude>
+						<longitude units="deg">-1.224193723233593e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+03</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.811009625619221e+01</latitude>
+						<longitude units="deg">-1.223961175631916e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+03</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.811372207001475e+01</latitude>
+						<longitude units="deg">-1.223729552651586e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.60166675e+03</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.804224891565441e+01</latitude>
+						<longitude units="deg">-1.226758394424379e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.60166675e+03</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.804612862502676e+01</latitude>
+						<longitude units="deg">-1.226514692338316e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.60166675e+03</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.804998525338790e+01</latitude>
+						<longitude units="deg">-1.226272099979985e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.60166675e+03</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.805381918084219e+01</latitude>
+						<longitude units="deg">-1.226030598120022e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.60166675e+03</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.805763077604514e+01</latitude>
+						<longitude units="deg">-1.225790168121599e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.60166675e+03</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.806142040007664e+01</latitude>
+						<longitude units="deg">-1.225550791700987e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.60166675e+03</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.806518840066855e+01</latitude>
+						<longitude units="deg">-1.225312451296572e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.60166675e+03</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.806893511949177e+01</latitude>
+						<longitude units="deg">-1.225075129613142e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.60166675e+03</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.807266088822472e+01</latitude>
+						<longitude units="deg">-1.224838809874350e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.60166675e+03</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.807636602994339e+01</latitude>
+						<longitude units="deg">-1.224603475739008e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.60166675e+03</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.808005086149429e+01</latitude>
+						<longitude units="deg">-1.224369111154054e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.60166675e+03</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.808371568551014e+01</latitude>
+						<longitude units="deg">-1.224135700866365e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.60166675e+03</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.808736080312205e+01</latitude>
+						<longitude units="deg">-1.223903229617874e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.60166675e+03</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.809098650592686e+01</latitude>
+						<longitude units="deg">-1.223671682659749e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.13555566e+03</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.801951491347315e+01</latitude>
+						<longitude units="deg">-1.226699528199283e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.13555566e+03</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.802339444485172e+01</latitude>
+						<longitude units="deg">-1.226455906445641e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.13555566e+03</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.802725090130670e+01</latitude>
+						<longitude units="deg">-1.226213394014167e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.13555566e+03</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.803108466283634e+01</latitude>
+						<longitude units="deg">-1.225971971683376e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.13555566e+03</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.803489609799345e+01</latitude>
+						<longitude units="deg">-1.225731620824058e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.13555566e+03</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.803868556775826e+01</latitude>
+						<longitude units="deg">-1.225492323159920e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.13555566e+03</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.804245341976637e+01</latitude>
+						<longitude units="deg">-1.225254061136490e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.13555566e+03</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.804619999559507e+01</latitude>
+						<longitude units="deg">-1.225016817465555e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.13555566e+03</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.804992562683211e+01</latitude>
+						<longitude units="deg">-1.224780575377539e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.13555566e+03</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.805363063646556e+01</latitude>
+						<longitude units="deg">-1.224545318537835e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.13555566e+03</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.805731534125646e+01</latitude>
+						<longitude units="deg">-1.224311030899816e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.13555566e+03</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.806098004375482e+01</latitude>
+						<longitude units="deg">-1.224077697216488e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.13555566e+03</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.806462504501124e+01</latitude>
+						<longitude units="deg">-1.223845302235865e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.13555566e+03</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.806825063654441e+01</latitude>
+						<longitude units="deg">-1.223613831214993e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.66944458e+03</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.799678115366532e+01</latitude>
+						<longitude units="deg">-1.226640682793780e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.66944458e+03</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.800066050934914e+01</latitude>
+						<longitude units="deg">-1.226397141293149e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.66944458e+03</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.800451679618431e+01</latitude>
+						<longitude units="deg">-1.226154708709442e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.66944458e+03</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.800835039406319e+01</latitude>
+						<longitude units="deg">-1.225913365829044e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.66944458e+03</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.801216167143608e+01</latitude>
+						<longitude units="deg">-1.225673094030358e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.66944458e+03</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.801595098918382e+01</latitude>
+						<longitude units="deg">-1.225433875044523e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.66944458e+03</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.801971869484581e+01</latitude>
+						<longitude units="deg">-1.225195691324205e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.66944458e+03</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.802346512990599e+01</latitude>
+						<longitude units="deg">-1.224958525588181e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.66944458e+03</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.802719062586167e+01</latitude>
+						<longitude units="deg">-1.224722361073645e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.66944458e+03</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.803089550561304e+01</latitude>
+						<longitude units="deg">-1.224487181452564e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.66944458e+03</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.803458008583598e+01</latitude>
+						<longitude units="deg">-1.224252970684744e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.66944458e+03</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.803824466899789e+01</latitude>
+						<longitude units="deg">-1.224019713529310e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.66944458e+03</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.804188955606901e+01</latitude>
+						<longitude units="deg">-1.223787394740358e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>2.66944458e+03</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.804551503849003e+01</latitude>
+						<longitude units="deg">-1.223555999580806e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.20333350e+03</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.797404694568097e+01</latitude>
+						<longitude units="deg">-1.226581856656917e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.20333350e+03</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.797792612518705e+01</latitude>
+						<longitude units="deg">-1.226338395318999e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.20333350e+03</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.798178224191820e+01</latitude>
+						<longitude units="deg">-1.226096042493215e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.20333350e+03</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.798561567566088e+01</latitude>
+						<longitude units="deg">-1.225854778973816e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.20333350e+03</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.798942679476291e+01</latitude>
+						<longitude units="deg">-1.225614586146806e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.20333350e+03</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.799321596000579e+01</latitude>
+						<longitude units="deg">-1.225375445750748e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.20333350e+03</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.799698351883276e+01</latitude>
+						<longitude units="deg">-1.225137340245438e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.20333350e+03</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.800072981263443e+01</latitude>
+						<longitude units="deg">-1.224900252356637e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.20333350e+03</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.800445517281759e+01</latitude>
+						<longitude units="deg">-1.224664165328299e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.20333350e+03</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.800815992219473e+01</latitude>
+						<longitude units="deg">-1.224429062838959e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.20333350e+03</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.801184437735640e+01</latitude>
+						<longitude units="deg">-1.224194928854845e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.20333350e+03</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.801550884068760e+01</latitude>
+						<longitude units="deg">-1.223961748141201e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.20333350e+03</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.801915361307811e+01</latitude>
+						<longitude units="deg">-1.223729505458194e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.20333350e+03</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.802277898589069e+01</latitude>
+						<longitude units="deg">-1.223498186074606e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.73722241e+03</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.795131271614122e+01</latitude>
+						<longitude units="deg">-1.226523050689608e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.73722241e+03</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.795519172048770e+01</latitude>
+						<longitude units="deg">-1.226279669429982e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.73722241e+03</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.795904766812556e+01</latitude>
+						<longitude units="deg">-1.226037396278083e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.73722241e+03</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.796288093873553e+01</latitude>
+						<longitude units="deg">-1.225796212036018e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.73722241e+03</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.796669190056304e+01</latitude>
+						<longitude units="deg">-1.225556098097387e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.73722241e+03</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.797048091429034e+01</latitude>
+						<longitude units="deg">-1.225317036208170e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.73722241e+03</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.797424832726463e+01</latitude>
+						<longitude units="deg">-1.225079008835286e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.73722241e+03</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.797799448078328e+01</latitude>
+						<longitude units="deg">-1.224841998711472e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.73722241e+03</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.798171970616276e+01</latitude>
+						<longitude units="deg">-1.224605989087440e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.73722241e+03</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.798542432612786e+01</latitude>
+						<longitude units="deg">-1.224370963648283e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.73722241e+03</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.798910865718403e+01</latitude>
+						<longitude units="deg">-1.224136906366649e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.73722241e+03</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.799277300163378e+01</latitude>
+						<longitude units="deg">-1.223903802013890e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.73722241e+03</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.799641766028667e+01</latitude>
+						<longitude units="deg">-1.223671635356244e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>3.73722241e+03</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.800004292442758e+01</latitude>
+						<longitude units="deg">-1.223440391668349e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.27111133e+03</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.792857842272900e+01</latitude>
+						<longitude units="deg">-1.226464264752798e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.27111133e+03</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.793245725295997e+01</latitude>
+						<longitude units="deg">-1.226220963487417e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.27111133e+03</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.793631303254114e+01</latitude>
+						<longitude units="deg">-1.225978769925736e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.27111133e+03</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.794014614104760e+01</latitude>
+						<longitude units="deg">-1.225737664877709e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.27111133e+03</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.794395694662257e+01</latitude>
+						<longitude units="deg">-1.225497629744525e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.27111133e+03</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.794774580984916e+01</latitude>
+						<longitude units="deg">-1.225258646279576e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.27111133e+03</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.795151307797860e+01</latitude>
+						<longitude units="deg">-1.225020696956896e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.27111133e+03</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.795525909221517e+01</latitude>
+						<longitude units="deg">-1.224783764516195e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.27111133e+03</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.795898418378512e+01</latitude>
+						<longitude units="deg">-1.224547832214931e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.27111133e+03</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.796268867532562e+01</latitude>
+						<longitude units="deg">-1.224312883744755e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.27111133e+03</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.796637288325712e+01</latitude>
+						<longitude units="deg">-1.224078903084725e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.27111133e+03</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.797003710979980e+01</latitude>
+						<longitude units="deg">-1.223845875012300e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.27111133e+03</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.797368165568306e+01</latitude>
+						<longitude units="deg">-1.223613784299777e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.27111133e+03</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.797730681211399e+01</latitude>
+						<longitude units="deg">-1.223382616227649e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.80500000e+03</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.790584372687061e+01</latitude>
+						<longitude units="deg">-1.226405498108161e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.80500000e+03</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.790972238250499e+01</latitude>
+						<longitude units="deg">-1.226162276746866e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.80500000e+03</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.791357799354712e+01</latitude>
+						<longitude units="deg">-1.225920162685698e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.80500000e+03</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.791741093946654e+01</latitude>
+						<longitude units="deg">-1.225679136742451e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.80500000e+03</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.792122158830422e+01</latitude>
+						<longitude units="deg">-1.225439180325896e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.80500000e+03</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.792501030054414e+01</latitude>
+						<longitude units="deg">-1.225200275196828e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.80500000e+03</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.792877742334169e+01</latitude>
+						<longitude units="deg">-1.224962403836385e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.80500000e+03</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.793252329780802e+01</latitude>
+						<longitude units="deg">-1.224725548991244e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.80500000e+03</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.793624825507911e+01</latitude>
+						<longitude units="deg">-1.224489693925604e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.80500000e+03</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.793995261770467e+01</latitude>
+						<longitude units="deg">-1.224254822337660e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.80500000e+03</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.794363670202008e+01</latitude>
+						<longitude units="deg">-1.224020918212881e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.80500000e+03</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.794730081016321e+01</latitude>
+						<longitude units="deg">-1.223787966334818e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.80500000e+03</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.795094524278334e+01</latitude>
+						<longitude units="deg">-1.223555951481827e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>4.80500000e+03</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.795457029100976e+01</latitude>
+						<longitude units="deg">-1.223324858940247e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+03</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.788310922366149e+01</latitude>
+						<longitude units="deg">-1.226346751912158e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+03</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.788698770695498e+01</latitude>
+						<longitude units="deg">-1.226103610376146e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+03</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.789084315170143e+01</latitude>
+						<longitude units="deg">-1.225861575737005e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+03</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.789467593726488e+01</latitude>
+						<longitude units="deg">-1.225620628820362e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+03</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.789848643158434e+01</latitude>
+						<longitude units="deg">-1.225380751042563e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+03</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.790227499504485e+01</latitude>
+						<longitude units="deg">-1.225141924171801e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+03</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.790604197470606e+01</latitude>
+						<longitude units="deg">-1.224904130696316e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+03</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.790978771158623e+01</latitude>
+						<longitude units="deg">-1.224667353369744e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+03</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.791351253673130e+01</latitude>
+						<longitude units="deg">-1.224431575463019e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+03</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.791721677260358e+01</latitude>
+						<longitude units="deg">-1.224196780680882e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+03</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.792090073545364e+01</latitude>
+						<longitude units="deg">-1.223962953015199e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+03</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.792456472733715e+01</latitude>
+						<longitude units="deg">-1.223730077255617e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+03</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.792820904882343e+01</latitude>
+						<longitude units="deg">-1.223498138186541e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.33888916e+03</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.793183399096416e+01</latitude>
+						<longitude units="deg">-1.223267121100153e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.87277832e+03</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.786037433350620e+01</latitude>
+						<longitude units="deg">-1.226288024953793e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.87277832e+03</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.786425264425700e+01</latitude>
+						<longitude units="deg">-1.226044963154407e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.87277832e+03</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.786810792250348e+01</latitude>
+						<longitude units="deg">-1.225803007849074e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.87277832e+03</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.787194054750440e+01</latitude>
+						<longitude units="deg">-1.225562139871249e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.87277832e+03</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.787575088709679e+01</latitude>
+						<longitude units="deg">-1.225322340644844e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.87277832e+03</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.787953930156677e+01</latitude>
+						<longitude units="deg">-1.225083591945439e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.87277832e+03</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.788330613787835e+01</latitude>
+						<longitude units="deg">-1.224845876268373e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.87277832e+03</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.788705173695692e+01</latitude>
+						<longitude units="deg">-1.224609176374230e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.87277832e+03</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.789077642975836e+01</latitude>
+						<longitude units="deg">-1.224373475540674e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.87277832e+03</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.789448053865767e+01</latitude>
+						<longitude units="deg">-1.224138757478981e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.87277832e+03</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.789816437982061e+01</latitude>
+						<longitude units="deg">-1.223905006187411e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.87277832e+03</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.790182825522076e+01</latitude>
+						<longitude units="deg">-1.223672206461698e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.87277832e+03</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.790547246534743e+01</latitude>
+						<longitude units="deg">-1.223440343092291e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>5.87277832e+03</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.790909730117475e+01</latitude>
+						<longitude units="deg">-1.223209401377207e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.40666699e+03</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.783763928682802e+01</latitude>
+						<longitude units="deg">-1.226229317692167e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.40666699e+03</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.784151742551693e+01</latitude>
+						<longitude units="deg">-1.225986335543382e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.40666699e+03</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.784537253773914e+01</latitude>
+						<longitude units="deg">-1.225744459486240e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.40666699e+03</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.784920500264813e+01</latitude>
+						<longitude units="deg">-1.225503670362012e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.40666699e+03</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.785301518797901e+01</latitude>
+						<longitude units="deg">-1.225263949602170e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.40666699e+03</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.785680345391915e+01</latitude>
+						<longitude units="deg">-1.225025278989679e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.40666699e+03</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.786057014733694e+01</latitude>
+						<longitude units="deg">-1.224787641026960e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.40666699e+03</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.786431560906497e+01</latitude>
+						<longitude units="deg">-1.224551018481545e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.40666699e+03</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.786804016996918e+01</latitude>
+						<longitude units="deg">-1.224315394637820e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.40666699e+03</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.787174415233731e+01</latitude>
+						<longitude units="deg">-1.224080753213591e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.40666699e+03</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.787542787225038e+01</latitude>
+						<longitude units="deg">-1.223847078213504e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.40666699e+03</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.787909163159993e+01</latitude>
+						<longitude units="deg">-1.223614354439373e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.40666699e+03</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.788273573079538e+01</latitude>
+						<longitude units="deg">-1.223382566687687e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.40666699e+03</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.788636046073334e+01</latitude>
+						<longitude units="deg">-1.223151700262293e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.94055566e+03</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.781490426329853e+01</latitude>
+						<longitude units="deg">-1.226170630409948e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.94055566e+03</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.781878223149078e+01</latitude>
+						<longitude units="deg">-1.225927727830514e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.94055566e+03</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.782263717924432e+01</latitude>
+						<longitude units="deg">-1.225685930940662e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.94055566e+03</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.782646948560757e+01</latitude>
+						<longitude units="deg">-1.225445220589474e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.94055566e+03</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.783027951821389e+01</latitude>
+						<longitude units="deg">-1.225205578215974e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.94055566e+03</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.783406763715197e+01</latitude>
+						<longitude units="deg">-1.224966985610502e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.94055566e+03</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.783783418919479e+01</latitude>
+						<longitude units="deg">-1.224729425282564e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.94055566e+03</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.784157951508225e+01</latitude>
+						<longitude units="deg">-1.224492880006629e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.94055566e+03</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.784530394559050e+01</latitude>
+						<longitude units="deg">-1.224257333073800e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.94055566e+03</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.784900780292014e+01</latitude>
+						<longitude units="deg">-1.224022768208405e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.94055566e+03</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.785269140306761e+01</latitude>
+						<longitude units="deg">-1.223789169421475e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.94055566e+03</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.785635504784250e+01</latitude>
+						<longitude units="deg">-1.223556521520899e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.94055566e+03</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.785999903757448e+01</latitude>
+						<longitude units="deg">-1.223324809309197e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>6.94055566e+03</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.786362366308276e+01</latitude>
+						<longitude units="deg">-1.223094018096045e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>7.47444482e+03</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.779216881713653e+01</latitude>
+						<longitude units="deg">-1.226111962215014e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>7.47444482e+03</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.779604661435366e+01</latitude>
+						<longitude units="deg">-1.225869139115339e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>7.47444482e+03</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.779990139715891e+01</latitude>
+						<longitude units="deg">-1.225627421303637e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>7.47444482e+03</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.780373354449553e+01</latitude>
+						<longitude units="deg">-1.225386789636793e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>7.47444482e+03</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.780754342389520e+01</latitude>
+						<longitude units="deg">-1.225147225561376e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>7.47444482e+03</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.781133139534802e+01</latitude>
+						<longitude units="deg">-1.224908710875093e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>7.47444482e+03</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.781509780553148e+01</latitude>
+						<longitude units="deg">-1.224671228094525e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>7.47444482e+03</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.781884299509289e+01</latitude>
+						<longitude units="deg">-1.224434760001071e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>7.47444482e+03</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.782256729471860e+01</latitude>
+						<longitude units="deg">-1.224199289892542e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>7.47444482e+03</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.782627102652211e+01</latitude>
+						<longitude units="deg">-1.223964801499786e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>7.47444482e+03</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.782995450641526e+01</latitude>
+						<longitude units="deg">-1.223731278840204e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>7.47444482e+03</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.783361803612573e+01</latitude>
+						<longitude units="deg">-1.223498706727758e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>7.47444482e+03</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.783726191590348e+01</latitude>
+						<longitude units="deg">-1.223267069970992e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>7.47444482e+03</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.784088643649029e+01</latitude>
+						<longitude units="deg">-1.223036353885401e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.00833398e+03</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.776943341300138e+01</latitude>
+						<longitude units="deg">-1.226053313929979e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.00833398e+03</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.777331104095523e+01</latitude>
+						<longitude units="deg">-1.225810570229698e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.00833398e+03</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.777716566051379e+01</latitude>
+						<longitude units="deg">-1.225568931416121e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.00833398e+03</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.778099765051544e+01</latitude>
+						<longitude units="deg">-1.225328378353929e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.00833398e+03</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.778480737839029e+01</latitude>
+						<longitude units="deg">-1.225088892497231e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.00833398e+03</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.778859520402997e+01</latitude>
+						<longitude units="deg">-1.224850455651095e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.00833398e+03</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.779236147401669e+01</latitude>
+						<longitude units="deg">-1.224613050339169e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.00833398e+03</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.779610652890526e+01</latitude>
+						<longitude units="deg">-1.224376659349780e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.00833398e+03</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.779983069929241e+01</latitude>
+						<longitude units="deg">-1.224141265987441e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.00833398e+03</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.780353430720470e+01</latitude>
+						<longitude units="deg">-1.223906853989511e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.00833398e+03</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.780721766846947e+01</latitude>
+						<longitude units="deg">-1.223673407379762e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.00833398e+03</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.781088108473265e+01</latitude>
+						<longitude units="deg">-1.223440910978219e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.00833398e+03</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.781452485616457e+01</latitude>
+						<longitude units="deg">-1.223209349599448e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.00833398e+03</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.781814927342980e+01</latitude>
+						<longitude units="deg">-1.222978708564759e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.54222266e+03</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.774669778694144e+01</latitude>
+						<longitude units="deg">-1.225994685064971e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.54222266e+03</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.775057524595887e+01</latitude>
+						<longitude units="deg">-1.225752020677934e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.54222266e+03</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.775442970259312e+01</latitude>
+						<longitude units="deg">-1.225510460776743e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.54222266e+03</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.775826153557772e+01</latitude>
+						<longitude units="deg">-1.225269986233869e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.54222266e+03</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.776207111224128e+01</latitude>
+						<longitude units="deg">-1.225030578510951e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.54222266e+03</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.776585879237705e+01</latitude>
+						<longitude units="deg">-1.224792219420413e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.54222266e+03</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.776962492247204e+01</latitude>
+						<longitude units="deg">-1.224554891492961e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.54222266e+03</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.777336984298865e+01</latitude>
+						<longitude units="deg">-1.224318577523843e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.54222266e+03</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.777709388443401e+01</latitude>
+						<longitude units="deg">-1.224083260824269e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.54222266e+03</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.778079736874778e+01</latitude>
+						<longitude units="deg">-1.223848925138101e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.54222266e+03</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.778448061167296e+01</latitude>
+						<longitude units="deg">-1.223615554495477e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.54222266e+03</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.778814391477373e+01</latitude>
+						<longitude units="deg">-1.223383133722475e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.54222266e+03</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.779178757814088e+01</latitude>
+						<longitude units="deg">-1.223151647639682e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>8.54222266e+03</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.779541189236175e+01</latitude>
+						<longitude units="deg">-1.222921081574213e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.07611133e+03</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.772396184569630e+01</latitude>
+						<longitude units="deg">-1.225936075398194e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.07611133e+03</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.772783913572840e+01</latitude>
+						<longitude units="deg">-1.225693490236832e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.07611133e+03</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.773169342938638e+01</latitude>
+						<longitude units="deg">-1.225452009160890e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.07611133e+03</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.773552510529905e+01</latitude>
+						<longitude units="deg">-1.225211613050618e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.07611133e+03</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.773933453069358e+01</latitude>
+						<longitude units="deg">-1.224972283375179e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.07611133e+03</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.774312206526485e+01</latitude>
+						<longitude units="deg">-1.224734001954342e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.07611133e+03</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.774688805540475e+01</latitude>
+						<longitude units="deg">-1.224496751325869e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.07611133e+03</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.775063284148331e+01</latitude>
+						<longitude units="deg">-1.224260514291917e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.07611133e+03</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.775435675391810e+01</latitude>
+						<longitude units="deg">-1.224025274170385e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.07611133e+03</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.775806011456196e+01</latitude>
+						<longitude units="deg">-1.223791014711636e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.07611133e+03</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.776174323907350e+01</latitude>
+						<longitude units="deg">-1.223557719952162e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.07611133e+03</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.776540642893529e+01</latitude>
+						<longitude units="deg">-1.223325374724094e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.07611133e+03</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.776904998415853e+01</latitude>
+						<longitude units="deg">-1.223093963854026e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.07611133e+03</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.777267419525349e+01</latitude>
+						<longitude units="deg">-1.222863472674877e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.61000000e+03</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.770122599666957e+01</latitude>
+						<longitude units="deg">-1.225877485590069e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.61000000e+03</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.770510311979588e+01</latitude>
+						<longitude units="deg">-1.225634979575961e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.61000000e+03</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.770895725254556e+01</latitude>
+						<longitude units="deg">-1.225393577247163e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.61000000e+03</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.771278877344277e+01</latitude>
+						<longitude units="deg">-1.225153259491703e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.61000000e+03</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.771659804961349e+01</latitude>
+						<longitude units="deg">-1.224914007786259e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.61000000e+03</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.772038544065442e+01</latitude>
+						<longitude units="deg">-1.224675803957943e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.61000000e+03</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.772415129286244e+01</latitude>
+						<longitude units="deg">-1.224438630551564e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.61000000e+03</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.772789594651540e+01</latitude>
+						<longitude units="deg">-1.224202470376185e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.61000000e+03</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.773161973194149e+01</latitude>
+						<longitude units="deg">-1.223967306756391e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.61000000e+03</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.773532297090691e+01</latitude>
+						<longitude units="deg">-1.223733123449036e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.61000000e+03</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.773900597898602e+01</latitude>
+						<longitude units="deg">-1.223499904496966e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.61000000e+03</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.774266905757987e+01</latitude>
+						<longitude units="deg">-1.223267634738358e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.61000000e+03</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.774631250662038e+01</latitude>
+						<longitude units="deg">-1.223036299005811e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>9.61000000e+03</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.774993661654070e+01</latitude>
+						<longitude units="deg">-1.222805882638040e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.01438896e+04</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.767848970480334e+01</latitude>
+						<longitude units="deg">-1.225818914665993e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.01438896e+04</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.768236666054809e+01</latitude>
+						<longitude units="deg">-1.225576487710106e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.01438896e+04</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.768622063191245e+01</latitude>
+						<longitude units="deg">-1.225335164039873e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.01438896e+04</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.769005199731601e+01</latitude>
+						<longitude units="deg">-1.225094924551086e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.01438896e+04</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.769386112378350e+01</latitude>
+						<longitude units="deg">-1.224855750727933e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.01438896e+04</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.769764837081352e+01</latitude>
+						<longitude units="deg">-1.224617624404858e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.01438896e+04</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.770141408460797e+01</latitude>
+						<longitude units="deg">-1.224380528133711e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.01438896e+04</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.770515860535253e+01</latitude>
+						<longitude units="deg">-1.224144444730454e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.01438896e+04</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.770888226328606e+01</latitude>
+						<longitude units="deg">-1.223909357526348e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.01438896e+04</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.771258538008803e+01</latitude>
+						<longitude units="deg">-1.223675250284734e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.01438896e+04</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.771626827124872e+01</latitude>
+						<longitude units="deg">-1.223442107054801e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.01438896e+04</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.771993123808763e+01</latitude>
+						<longitude units="deg">-1.223209912680767e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.01438896e+04</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.772357458045729e+01</latitude>
+						<longitude units="deg">-1.222978652001229e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.01438896e+04</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.772719858871393e+01</latitude>
+						<longitude units="deg">-1.222748310360694e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+04</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.765575336376614e+01</latitude>
+						<longitude units="deg">-1.225760363304843e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+04</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.765963015330571e+01</latitude>
+						<longitude units="deg">-1.225518015325005e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+04</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.766348396445315e+01</latitude>
+						<longitude units="deg">-1.225276770231528e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+04</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.766731517552363e+01</latitude>
+						<longitude units="deg">-1.225036608927966e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+04</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.767112415344076e+01</latitude>
+						<longitude units="deg">-1.224797512906008e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+04</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.767491125760517e+01</latitude>
+						<longitude units="deg">-1.224559464007425e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+04</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.767867683412386e+01</latitude>
+						<longitude units="deg">-1.224322444791101e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+04</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.768242122309048e+01</latitude>
+						<longitude units="deg">-1.224086438079889e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+04</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.768614475465468e+01</latitude>
+						<longitude units="deg">-1.223851427211722e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+04</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.768984775040936e+01</latitude>
+						<longitude units="deg">-1.223617395956423e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+04</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.769353052576073e+01</latitude>
+						<longitude units="deg">-1.223384328369517e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+04</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.769719338194686e+01</latitude>
+						<longitude units="deg">-1.223152209301259e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+04</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.770083661874113e+01</latitude>
+						<longitude units="deg">-1.222921023596236e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.06777783e+04</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.770446052642279e+01</latitude>
+						<longitude units="deg">-1.222690756604745e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.12116670e+04</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.763301686466662e+01</latitude>
+						<longitude units="deg">-1.225701831260477e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.12116670e+04</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.763689348884912e+01</latitude>
+						<longitude units="deg">-1.225459562173372e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.12116670e+04</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.764074714062114e+01</latitude>
+						<longitude units="deg">-1.225218395573720e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.12116670e+04</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.764457819819347e+01</latitude>
+						<longitude units="deg">-1.224978312372824e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.12116670e+04</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.764838702838883e+01</latitude>
+						<longitude units="deg">-1.224739294069870e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.12116670e+04</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.765217399050987e+01</latitude>
+						<longitude units="deg">-1.224501322513948e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.12116670e+04</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.765593943056890e+01</latitude>
+						<longitude units="deg">-1.224264380270970e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.12116670e+04</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.765968368856758e+01</latitude>
+						<longitude units="deg">-1.224028450170675e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.12116670e+04</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.766340709456642e+01</latitude>
+						<longitude units="deg">-1.223793515557661e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.12116670e+04</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.766710997007186e+01</latitude>
+						<longitude units="deg">-1.223559560208224e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.12116670e+04</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.767079263040617e+01</latitude>
+						<longitude units="deg">-1.223326568184224e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.12116670e+04</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.767445537672607e+01</latitude>
+						<longitude units="deg">-1.223094524341944e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.12116670e+04</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.767809850872580e+01</latitude>
+						<longitude units="deg">-1.222863413531959e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.12116670e+04</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.768172231660780e+01</latitude>
+						<longitude units="deg">-1.222633221110345e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.17455566e+04</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.761027992684354e+01</latitude>
+						<longitude units="deg">-1.225643318018354e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.17455566e+04</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.761415638519475e+01</latitude>
+						<longitude units="deg">-1.225401127735227e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.17455566e+04</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.761800987711586e+01</latitude>
+						<longitude units="deg">-1.225160039541094e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.17455566e+04</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.762184078071343e+01</latitude>
+						<longitude units="deg">-1.224920034355001e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.17455566e+04</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.762564946270916e+01</latitude>
+						<longitude units="deg">-1.224681093683620e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.17455566e+04</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.762943628230781e+01</latitude>
+						<longitude units="deg">-1.224443199383353e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.17455566e+04</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.763320158542703e+01</latitude>
+						<longitude units="deg">-1.224206334027132e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.17455566e+04</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.763694571197651e+01</latitude>
+						<longitude units="deg">-1.223970480451574e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.17455566e+04</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.764066899192765e+01</latitude>
+						<longitude units="deg">-1.223735622007934e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.17455566e+04</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.764437174670046e+01</latitude>
+						<longitude units="deg">-1.223501742478974e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.17455566e+04</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.764805429153322e+01</latitude>
+						<longitude units="deg">-1.223268825932882e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.17455566e+04</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.765171692750140e+01</latitude>
+						<longitude units="deg">-1.223036857231962e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.17455566e+04</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.765535995422009e+01</latitude>
+						<longitude units="deg">-1.222805821232770e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.17455566e+04</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.765898366181492e+01</latitude>
+						<longitude units="deg">-1.222575703297156e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.22794453e+04</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.758754313935156e+01</latitude>
+						<longitude units="deg">-1.225584824505758e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.22794453e+04</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.759141943426509e+01</latitude>
+						<longitude units="deg">-1.225342712950032e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.22794453e+04</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.759527276871604e+01</latitude>
+						<longitude units="deg">-1.225101703085139e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.22794453e+04</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.759910352070685e+01</latitude>
+						<longitude units="deg">-1.224861775837865e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.22794453e+04</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.760291205685850e+01</latitude>
+						<longitude units="deg">-1.224622912722364e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.22794453e+04</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.760669873627808e+01</latitude>
+						<longitude units="deg">-1.224385095602343e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.22794453e+04</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.761046390478866e+01</latitude>
+						<longitude units="deg">-1.224148307057750e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.22794453e+04</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.761420790220821e+01</latitude>
+						<longitude units="deg">-1.223912529932073e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.22794453e+04</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.761793105841920e+01</latitude>
+						<longitude units="deg">-1.223677747583224e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.22794453e+04</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.762163369475534e+01</latitude>
+						<longitude units="deg">-1.223443943800425e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.22794453e+04</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.762531612637118e+01</latitude>
+						<longitude units="deg">-1.223211102658185e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.22794453e+04</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.762897865426105e+01</latitude>
+						<longitude units="deg">-1.222979209024827e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.22794453e+04</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.763262157796104e+01</latitude>
+						<longitude units="deg">-1.222748247762883e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.22794453e+04</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.763624518752019e+01</latitude>
+						<longitude units="deg">-1.222518204239974e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.28133340e+04</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.756480596839503e+01</latitude>
+						<longitude units="deg">-1.225526349861316e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.28133340e+04</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.756868209949548e+01</latitude>
+						<longitude units="deg">-1.225284316944716e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.28133340e+04</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.757253527609922e+01</latitude>
+						<longitude units="deg">-1.225043385321236e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.28133340e+04</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.757636587610465e+01</latitude>
+						<longitude units="deg">-1.224803535925388e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.28133340e+04</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.758017426603200e+01</latitude>
+						<longitude units="deg">-1.224564750278803e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.28133340e+04</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.758396080489070e+01</latitude>
+						<longitude units="deg">-1.224327010252483e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.28133340e+04</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.758772583840934e+01</latitude>
+						<longitude units="deg">-1.224090298433384e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.28133340e+04</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.759146970631419e+01</latitude>
+						<longitude units="deg">-1.223854597671862e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.28133340e+04</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.759519273839879e+01</latitude>
+						<longitude units="deg">-1.223619891332471e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.28133340e+04</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.759889525591061e+01</latitude>
+						<longitude units="deg">-1.223386163210890e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.28133340e+04</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.760257757392046e+01</latitude>
+						<longitude units="deg">-1.223153397387943e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.28133340e+04</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.760623999334154e+01</latitude>
+						<longitude units="deg">-1.222921578737963e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.28133340e+04</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.760988281363104e+01</latitude>
+						<longitude units="deg">-1.222690692129452e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.28133340e+04</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.761350632476136e+01</latitude>
+						<longitude units="deg">-1.222460722935795e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.33472227e+04</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.754206859177159e+01</latitude>
+						<longitude units="deg">-1.225467894296795e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.33472227e+04</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.754594455970675e+01</latitude>
+						<longitude units="deg">-1.225225939935561e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.33472227e+04</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.754979757910527e+01</latitude>
+						<longitude units="deg">-1.224985086470124e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.33472227e+04</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.755362802776160e+01</latitude>
+						<longitude units="deg">-1.224745314842717e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.33472227e+04</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.755743627209534e+01</latitude>
+						<longitude units="deg">-1.224506606582436e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.33472227e+04</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.756122267101838e+01</latitude>
+						<longitude units="deg">-1.224268943567577e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.33472227e+04</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.756498757016485e+01</latitude>
+						<longitude units="deg">-1.224032308392095e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.33472227e+04</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.756873130916942e+01</latitude>
+						<longitude units="deg">-1.223796683913203e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.33472227e+04</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.757245421773681e+01</latitude>
+						<longitude units="deg">-1.223562053502097e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.33472227e+04</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.757615661702835e+01</latitude>
+						<longitude units="deg">-1.223328400960905e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.33472227e+04</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.757983882203113e+01</latitude>
+						<longitude units="deg">-1.223095710376757e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.33472227e+04</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.758350113357738e+01</latitude>
+						<longitude units="deg">-1.222863966629994e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.33472227e+04</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.758714385104538e+01</latitude>
+						<longitude units="deg">-1.222633154595080e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.33472227e+04</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.759076726433100e+01</latitude>
+						<longitude units="deg">-1.222403259651160e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.38811113e+04</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.751933112366470e+01</latitude>
+						<longitude units="deg">-1.225409457933151e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.38811113e+04</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.752320692979777e+01</latitude>
+						<longitude units="deg">-1.225167582046740e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.38811113e+04</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.752705979334557e+01</latitude>
+						<longitude units="deg">-1.224926806659155e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.38811113e+04</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.753089009199876e+01</latitude>
+						<longitude units="deg">-1.224687112720344e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.38811113e+04</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.753469819207643e+01</latitude>
+						<longitude units="deg">-1.224448481766862e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.38811113e+04</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.753848445239305e+01</latitude>
+						<longitude units="deg">-1.224210895684293e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.38811113e+04</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.754224921848850e+01</latitude>
+						<longitude units="deg">-1.223974337073583e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.38811113e+04</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.754599282990590e+01</latitude>
+						<longitude units="deg">-1.223738788798800e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.38811113e+04</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.754971561626130e+01</latitude>
+						<longitude units="deg">-1.223504234237773e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.38811113e+04</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.755341789862999e+01</latitude>
+						<longitude units="deg">-1.223270657199074e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.38811113e+04</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.755709999191551e+01</latitude>
+						<longitude units="deg">-1.223038041776135e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.38811113e+04</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.756076219686915e+01</latitude>
+						<longitude units="deg">-1.222806372855299e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.38811113e+04</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.756440481279049e+01</latitude>
+						<longitude units="deg">-1.222575635316988e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.38811113e+04</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.756802812949891e+01</latitude>
+						<longitude units="deg">-1.222345814546101e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.44150000e+04</line>
+						<pixel>0.00000000e+00</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.749659325898179e+01</latitude>
+						<longitude units="deg">-1.225351040331239e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.44150000e+04</line>
+						<pixel>2.17076920e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.750046890284158e+01</latitude>
+						<longitude units="deg">-1.225109242831235e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.44150000e+04</line>
+						<pixel>4.34153839e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.750432161006628e+01</latitude>
+						<longitude units="deg">-1.224868545433532e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.44150000e+04</line>
+						<pixel>6.51230774e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.750815175824269e+01</latitude>
+						<longitude units="deg">-1.224628929095788e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.44150000e+04</line>
+						<pixel>8.68307678e+02</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.751195971358950e+01</latitude>
+						<longitude units="deg">-1.224390375362010e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.44150000e+04</line>
+						<pixel>1.08538464e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.751574583482370e+01</latitude>
+						<longitude units="deg">-1.224152866125055e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.44150000e+04</line>
+						<pixel>1.30246155e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.751951046739099e+01</latitude>
+						<longitude units="deg">-1.223916383992860e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.44150000e+04</line>
+						<pixel>1.51953845e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.752325395074296e+01</latitude>
+						<longitude units="deg">-1.223680911836335e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.44150000e+04</line>
+						<pixel>1.73661536e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.752697661440704e+01</latitude>
+						<longitude units="deg">-1.223446433039937e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.44150000e+04</line>
+						<pixel>1.95369226e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.753067877937244e+01</latitude>
+						<longitude units="deg">-1.223212931418674e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.44150000e+04</line>
+						<pixel>2.17076929e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.753436076045921e+01</latitude>
+						<longitude units="deg">-1.222980391072274e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.44150000e+04</line>
+						<pixel>2.38784619e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.753802285833775e+01</latitude>
+						<longitude units="deg">-1.222748796893073e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.44150000e+04</line>
+						<pixel>2.60492310e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.754166537222884e+01</latitude>
+						<longitude units="deg">-1.222518133767445e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+				<imageTiePoint>
+					<imageCoordinate>
+						<line>1.44150000e+04</line>
+						<pixel>2.82200000e+03</pixel>
+					</imageCoordinate>
+					<geodeticCoordinate>
+						<latitude units="deg">3.754528859187552e+01</latitude>
+						<longitude units="deg">-1.222288387086036e+02</longitude>
+						<height units="m">4.291815185546875e+01</height>
+					</geodeticCoordinate>
+				</imageTiePoint>
+			</geolocationGrid>
+			<rationalFunctions>
+				<biasError units="m">5.000000000000000e-01</biasError>
+				<randomError units="m">1.000000000000000e-01</randomError>
+				<lineFitQuality>2.701178280686166e-04</lineFitQuality>
+				<pixelFitQuality>4.780417645326438e-05</pixelFitQuality>
+				<lineOffset>7207</lineOffset>
+				<pixelOffset>1410</pixelOffset>
+				<latitudeOffset units="deg">3.782780000000000e+01</latitudeOffset>
+				<longitudeOffset units="deg">-1.224612000000000e+02</longitudeOffset>
+				<heightOffset units="m">4.200000000000000e+01</heightOffset>
+				<lineScale>7209</lineScale>
+				<pixelScale>1541</pixelScale>
+				<latitudeScale>3.313000000000000e-01</latitudeScale>
+				<longitudeScale>2.324000000000000e-01</longitudeScale>
+				<heightScale>7.010000000000000e+02</heightScale>
+				<lineNumeratorCoefficients>2.739192910882259e-04 -3.493292881552733e-05 3.415231923013119e-08 1.592280203919343e-08 1.152272051580374e-01 -5.560952200681838e-08 -3.929999415831855e-08 -7.162537893527287e-04 3.531720981158241e-08 1.065998829245290e-07 -1.037114382178220e+00 -1.415247442914874e-07 3.587008951915011e-07 -4.859256843796256e-04 -4.575328141796899e-09 -9.868056577624517e-07 -2.740708588186445e-04 1.317662078715296e-08 -2.503930673749803e-06 2.767310290903165e-06</lineNumeratorCoefficients>
+				<lineDenominatorCoefficients>1.000000000000000e+00 -1.254066350597170e-07 -3.532848129544696e-07 -4.577545882545675e-10 -4.529953540272729e-04 3.035436607999209e-08 4.771265359276428e-09 -1.024424988238698e-06 -2.023846968200831e-09 -1.189098252480335e-08 5.584742711874137e-05 1.792293065156781e-08 -2.389306823267883e-08 -1.905734177586555e-06 5.431964100265587e-09 5.212050076903660e-09 2.153808696420891e-06 -1.488249155567849e-08 1.064272523994096e-08 -2.997336238520884e-08</lineDenominatorCoefficients>
+				<pixelNumeratorCoefficients>-1.723308942076779e-02 -8.410055763645953e-02 1.173912059130531e-04 5.239102746501179e-06 1.329700308999246e+00 -1.055694885014598e-04 -8.561668051655209e-05 1.925856258480379e-02 -2.814161804363093e-05 -4.103671386890963e-05 4.849593363458831e-01 -3.981114986446220e-05 -3.197859694241454e-05 7.587850125714765e-03 -1.550056229682163e-05 -8.757820290441692e-05 1.387509502425957e-03 3.192108819200104e-06 -1.166854375998571e-04 -2.785832573811318e-05</pixelNumeratorCoefficients>
+				<pixelDenominatorCoefficients>1.000000000000000e+00 -1.278739835265290e-03 -6.240274234614386e-05 1.348000109711541e-07 -6.377093818229674e-03 2.217289172981248e-05 1.204468259583603e-06 3.185269994280042e-04 -9.931183804511145e-07 -7.829016778247407e-06 -2.401997016666742e-03 1.710219866826868e-05 1.146671367809950e-07 3.520652644319125e-04 -1.413363118583347e-06 -1.379144845439924e-05 1.863620409574103e-05 -1.165212923119582e-07 -4.192350928573937e-06 -4.913491820431696e-07</pixelDenominatorCoefficients>
+			</rationalFunctions>
+			<referenceEllipsoidParameters>
+				<ellipsoidName>WGS84</ellipsoidName>
+				<semiMajorAxis units="m">6.378137000000000e+06</semiMajorAxis>
+				<semiMinorAxis units="m">6.356752314245179e+06</semiMinorAxis>
+				<datumShiftParameters units="m">0.000000000000000e+00 0.000000000000000e+00 0.000000000000000e+00</datumShiftParameters>
+				<geodeticTerrainHeight units="m">4.291815185546875e+01</geodeticTerrainHeight>
+			</referenceEllipsoidParameters>
+		</geographicInformation>
+		<radiometricInformation pole="HH">
+			<mean dataStream="Real">-6.754911123000000e-01</mean>
+			<mean dataStream="Imaginary">-9.943054990800000e+00</mean>
+			<standardDeviation dataStream="Real">1.413183239171300e+03</standardDeviation>
+			<standardDeviation dataStream="Imaginary">1.409677823780800e+03</standardDeviation>
+		</radiometricInformation>
+		<radiometricInformation pole="VV">
+			<mean dataStream="Real">-4.301071279900000e+00</mean>
+			<mean dataStream="Imaginary">-4.356857499600000e+00</mean>
+			<standardDeviation dataStream="Real">1.337555461961900e+03</standardDeviation>
+			<standardDeviation dataStream="Imaginary">1.337969670678300e+03</standardDeviation>
+		</radiometricInformation>
+		<radiometricInformation pole="HV">
+			<mean dataStream="Real">-6.206956542400000e+00</mean>
+			<mean dataStream="Imaginary">5.664421853600000e-01</mean>
+			<standardDeviation dataStream="Real">4.805007761748000e+02</standardDeviation>
+			<standardDeviation dataStream="Imaginary">4.783284861160000e+02</standardDeviation>
+		</radiometricInformation>
+		<radiometricInformation pole="VH">
+			<mean dataStream="Real">6.432616372400000e+00</mean>
+			<mean dataStream="Imaginary">-6.224062778700000e+00</mean>
+			<standardDeviation dataStream="Real">4.835568817896000e+02</standardDeviation>
+			<standardDeviation dataStream="Imaginary">4.814937603909000e+02</standardDeviation>
+		</radiometricInformation>
+		<lookupTable incidenceAngleCorrection="Beta Nought">lutBeta.xml</lookupTable>
+		<lookupTable incidenceAngleCorrection="Sigma Nought">lutSigma.xml</lookupTable>
+		<lookupTable incidenceAngleCorrection="Gamma">lutGamma.xml</lookupTable>
+		<fullResolutionImageData pole="HH">imagery_HH.tif</fullResolutionImageData>
+		<fullResolutionImageData pole="VV">imagery_VV.tif</fullResolutionImageData>
+		<fullResolutionImageData pole="HV">imagery_HV.tif</fullResolutionImageData>
+		<fullResolutionImageData pole="VH">imagery_VH.tif</fullResolutionImageData>
+	</imageAttributes>
+</product>

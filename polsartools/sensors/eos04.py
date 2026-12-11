@@ -1,32 +1,4 @@
-"""
-eos04_l1.py  -  EOS-04 (RISAT-1A) MRS ScanSAR L1 slant-range SLC  ->  one complex
-mosaic per polarisation (HH.tif, HV.tif, VH.tif, VV.tif).
 
-Everything is in this one file:
-
-    import_eos04_l1(in_dir, out_dir=None, overlap="top", calibration_constant=None)
-        the master function: removes the burst gaps, debursts every beam, stitches
-        the 8 beams into one, applies the calibration and writes a complex64 GeoTIFF
-        per polarisation with the original GCPs carried over to the mosaic.
-
-    helpers you can also call on their own
-        read_band_meta, read_swaths, read_tie_points        metadata
-        read_slc, read_tif, read_gcps                       tiff reading
-        burst_table, save_burst_table                       burst gaps / overlaps
-        deburst_beam                                        one beam, no gaps
-        make_grid, OverlapMosaic                            stitching
-        sigma0_db, multilook, plot_beams_db, plot_gaps,
-        plot_mosaic_db, make_fcc                            plots / FCC / QGIS files
-
-Example
-    from eos04_l1 import import_eos04_l1, plot_mosaic_db, make_fcc
-    files = import_eos04_l1(r"G:\\EOS4_Mosaic\\269476031", overlap="average")
-    plot_mosaic_db(files["HH"])
-    make_fcc(files["out_dir"], kind="pauli")
-
-Requirements: numpy, tifffile, matplotlib  (scipy only for make_fcc geocoding)
-              imagecodecs is optional but makes reading the LZW input ~20x faster.
-"""
 import csv
 import json
 import math
@@ -36,7 +8,7 @@ import time
 import xml.etree.ElementTree as ET
 import zlib
 from dataclasses import dataclass, field, asdict
-
+from polsartools.utils import time_it
 import numpy as np
 import tifffile
 
@@ -497,6 +469,7 @@ def write_complex_tif(path, data, gcps, geo_tags, description="", tile=256):
 # ===================================================================================
 # 5. the master function
 # ===================================================================================
+@time_it
 def import_eos04_l1(in_dir, out_dir=None, overlap="top", calibration_constant=None,
                     pols=None, verbose=True):
     """
@@ -564,7 +537,7 @@ def import_eos04_l1(in_dir, out_dir=None, overlap="top", calibration_constant=No
             gcps += _beam_gcps_on_grid(path, beam, grid)
             if geo_tags is None:
                 geo_tags = _geo_key_tags(path)
-            log(f"  {pol} b{beam.index}: {len(beam.bursts)} bursts  ({time.time() - t0:.0f} s)")
+            # log(f"  {pol} b{beam.index}: {len(beam.bursts)} bursts  ({time.time() - t0:.0f} s)")
             del slc
 
         mosaic = canvas.result()
@@ -572,328 +545,44 @@ def import_eos04_l1(in_dir, out_dir=None, overlap="top", calibration_constant=No
         if factor != 1.0:
             mosaic *= np.float32(factor)
 
-        out = os.path.join(out_dir, f"{pol}.tif")
+
+        pol_map = {
+            "HH": "s11",
+            "HV": "s12",
+            "VH": "s21",
+            "VV": "s22",
+        }
+
+        band = pol_map.get(pol.upper(), pol)
+        out = os.path.join(out_dir, f"{band}.tif")
+        # out = os.path.join(out_dir, f"{pol}.tif")
+
         write_complex_tif(out, mosaic, _dedupe_gcps(gcps), geo_tags or [],
                           f"EOS-04 {meta.get('ProductID', '')} {pol} mosaic, "
                           f"overlap={overlap}, factor={factor:.6g}")
         filled = np.count_nonzero(mosaic) / mosaic.size
-        log(f"  -> {out}  ({100 * filled:.1f} % filled, {len(_dedupe_gcps(gcps))} GCPs)")
+        # log(f"  -> {out}  ({100 * filled:.1f} % filled, {len(_dedupe_gcps(gcps))} GCPs)")
         result[pol] = out
         del mosaic
 
     with open(os.path.join(out_dir, "mosaic_info.json"), "w") as f:
         json.dump(info, f, indent=2)
-    log(f"done in {time.time() - t_start:.0f} s")
+
+    # --- polsartools.json: full mosaic geometry (orbit + time/range grid) for pst.geocode.
+    #     Never blocks the import; without it geocode falls back to the GCPs.
+    try:
+        from polsartools.meta.history import propagate
+        from polsartools.sensors.eos04_meta import read_eos04_meta
+        _meta, _aux = read_eos04_meta(in_dir, grid=grid, pols=pols)
+        _meta["calibration"] = {"applied": "sigma0" if calibration_constant is None else "user factor",
+                                "factor": info["calibration"],
+                                "form": "complex = DN * factor, |complex|^2 = sigma0"}
+        _meta["source"]["overlap"] = overlap
+        propagate([os.path.join(in_dir, "product.xml")], [result[p] for p in pols],
+                  step="import_eos04_l1", meta_override=_meta, aux_override=_aux)
+        result["meta"] = os.path.join(out_dir, "polsartools.json")
+    except Exception as e:
+        print(f"Warning: EOS-04 geometry metadata not written ({e}); "
+              "pst.geocode will fall back to the GCPs")
+    # log(f"done in {time.time() - t_start:.0f} s")
     return result
-
-
-# ===================================================================================
-# 6. dB, plots
-# ===================================================================================
-def sigma0_db(slc, fill_power=0.0):
-    """|S|^2 in dB, NaN where there is no data (|S|^2 <= fill_power)."""
-    p = slc.real.astype(np.float32) ** 2 + slc.imag.astype(np.float32) ** 2
-    p[p <= fill_power] = np.nan
-    with np.errstate(divide="ignore", invalid="ignore"):
-        return (10.0 * np.log10(p)).astype(np.float32)
-
-
-def multilook(power, looks_az=1, looks_rg=2):
-    """Mean of the finite pixels in looks_az x looks_rg cells (linear power)."""
-    h = (power.shape[0] // looks_az) * looks_az
-    w = (power.shape[1] // looks_rg) * looks_rg
-    blk = power[:h, :w].reshape(h // looks_az, looks_az, w // looks_rg, looks_rg)
-    ok = np.isfinite(blk)
-    n = ok.sum(axis=(1, 3))
-    with np.errstate(divide="ignore", invalid="ignore"):
-        out = (np.where(ok, blk, 0).sum(axis=(1, 3)) / n).astype(np.float32)
-    out[n == 0] = np.nan
-    return out
-
-
-def _db_looked(db, looks_az, looks_rg):
-    lin = multilook(10.0 ** (db / 10.0), looks_az, looks_rg)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        return 10.0 * np.log10(lin)
-
-
-def _plt():
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    return plt
-
-
-def _gray(plt):
-    c = plt.get_cmap("gray").copy()
-    c.set_bad("black")
-    return c
-
-
-def plot_beams_db(in_dir, pol="HH", beams=(0, 1), out_dir=None, looks_rg=3,
-                  vmin=-25, vmax=5):
-    """
-    Raw beams (gaps still in) as sigma0 dB, side by side; dB arrays saved as tif.
-    Returns the png path.
-    """
-    plt = _plt()
-    out_dir = out_dir or os.path.join(in_dir, "mosaic", "raw_beams")
-    os.makedirs(out_dir, exist_ok=True)
-    k_db = -20 * math.log10(calibration_factor(in_dir, pol))
-    fig, axes = plt.subplots(1, len(beams), figsize=(5.5 * len(beams), 12),
-                             constrained_layout=True, squeeze=False)
-    im = None
-    for ax, b in zip(axes[0], beams):
-        path = beam_path(in_dir, pol, b)
-        db = sigma0_db(read_slc(path), fill_power=4.0) - k_db     # |DN|<=1 = fill
-        tags = _geo_key_tags(path)
-        gcps = read_gcps(path)
-        if len(gcps):
-            tags.append(_gcp_tag(gcps))
-        tifffile.imwrite(os.path.join(out_dir, f"{pol}_b{b}_sigma0_dB.tif"), db,
-                         compression="zlib", metadata=None, extratags=tags)
-        im = ax.imshow(_db_looked(db, 1, looks_rg), cmap=_gray(plt), vmin=vmin, vmax=vmax,
-                       origin="lower", interpolation="nearest",
-                       aspect=22.66 / (7.195 * looks_rg))
-        ax.set_title(f"{pol} b{b} (raw, burst gaps visible)")
-        ax.set_xlabel(f"range sample (/{looks_rg})")
-        ax.set_ylabel("tiff row")
-    fig.colorbar(im, ax=axes, shrink=0.6, label=r"$\sigma^0$ (dB)")
-    png = os.path.join(out_dir, f"{pol}_b{'_b'.join(map(str, beams))}_sigma0_dB.png")
-    fig.savefig(png, dpi=200)
-    plt.close(fig)
-    return png
-
-
-def plot_gaps(in_dir, pol="HH", beam=0, out_png=None, looks_rg=3, vmin=-25, vmax=5):
-    """One raw beam with the xml gap rows shaded red."""
-    plt = _plt()
-    from matplotlib.patches import Rectangle
-    bm = read_swaths(in_dir)[pol][beam]
-    k_db = -20 * math.log10(calibration_factor(in_dir, pol))
-    db = _db_looked(sigma0_db(read_slc(beam_path(in_dir, pol, beam)), 4.0) - k_db,
-                    1, looks_rg)
-    fig, ax = plt.subplots(figsize=(6, 12), constrained_layout=True)
-    ax.imshow(db, cmap=_gray(plt), vmin=vmin, vmax=vmax, origin="lower",
-              interpolation="nearest", aspect=22.66 / (7.195 * looks_rg))
-    for r in burst_table(bm):
-        ax.add_patch(Rectangle((-0.5, r.gap_start - 0.5), db.shape[1],
-                               r.gap_end - r.gap_start, color="red", alpha=0.35, lw=0))
-    ax.set_title(f"{pol} b{beam}: xml gap rows (red)")
-    out_png = out_png or os.path.join(in_dir, "mosaic", f"{pol}_b{beam}_gaps.png")
-    os.makedirs(os.path.dirname(out_png), exist_ok=True)
-    fig.savefig(out_png, dpi=200)
-    plt.close(fig)
-    return out_png
-
-
-def plot_mosaic_db(tif_path, out_png=None, looks_az=1, looks_rg=3, vmin=-25, vmax=5):
-    """sigma0 dB of one mosaic tif (e.g. HH.tif) in one plot."""
-    plt = _plt()
-    db = _db_looked(sigma0_db(read_tif(tif_path)), looks_az, looks_rg)
-    fig, ax = plt.subplots(figsize=(15, 8), constrained_layout=True)
-    im = ax.imshow(db, cmap=_gray(plt), vmin=vmin, vmax=vmax, origin="lower",
-                   interpolation="nearest",
-                   aspect=(22.66 * looks_az) / (7.195 * looks_rg))
-    ax.set_title(f"{os.path.basename(tif_path)} - debursted, beams stitched")
-    ax.set_xlabel(f"range sample (/{looks_rg})")
-    ax.set_ylabel(f"azimuth row (/{looks_az})")
-    fig.colorbar(im, ax=ax, shrink=0.8, label=r"$\sigma^0$ (dB)")
-    out_png = out_png or os.path.splitext(tif_path)[0] + "_sigma0_dB.png"
-    fig.savefig(out_png, dpi=200)
-    plt.close(fig)
-    return out_png
-
-
-# ===================================================================================
-# 7. false colour composites + QGIS-ready (lat/lon) files
-# ===================================================================================
-FCC_KINDS = {
-    "pauli": ("Pauli  R |HH-VV|  G |HV+VH|  B |HH+VV|"),
-    "hh_hv_vv": ("R HH  G HV  B VV"),
-    "vv_vh_ratio": ("R VV  G VH  B VV/VH"),
-}
-
-
-def _fcc_channels(out_dir, kind, looks_az, looks_rg):
-    def load(p):
-        return read_tif(os.path.join(out_dir, f"{p}.tif"))
-
-    def pw(z):
-        p = z.real.astype(np.float32) ** 2 + z.imag.astype(np.float32) ** 2
-        p[p <= 0] = np.nan
-        return multilook(p, looks_az, looks_rg)
-
-    if kind == "pauli":
-        hh, vv = load("HH"), load("VV")
-        dbl, surf = pw((hh - vv) / np.sqrt(2)), pw((hh + vv) / np.sqrt(2))
-        del hh, vv
-        vol = pw((load("HV") + load("VH")) / np.sqrt(2))
-        return [dbl, vol, surf]
-    if kind == "hh_hv_vv":
-        return [pw(load("HH")), pw(load("HV")), pw(load("VV"))]
-    if kind == "vv_vh_ratio":
-        vv, vh = pw(load("VV")), pw(load("VH"))
-        return [vv, vh, vv / vh]
-    raise ValueError(f"kind must be one of {list(FCC_KINDS)}")
-
-
-def _box(power, size):
-    if size <= 1:
-        return power
-    from scipy.ndimage import uniform_filter
-    ok = np.isfinite(power)
-    s = uniform_filter(np.where(ok, power, 0).astype(np.float64), size)
-    n = uniform_filter(ok.astype(np.float64), size)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        out = (s / n).astype(np.float32)
-    out[~ok] = np.nan
-    return out
-
-
-def _geocode_maps(gcps, shape, looks_az, looks_rg, step, coarse=8):
-    """Inverse maps (row, col in the looked image) for a regular lat/lon grid."""
-    from scipy.interpolate import griddata
-    from scipy.ndimage import map_coordinates
-    col = (gcps[:, 0] + 0.5) / looks_rg - 0.5
-    row = (gcps[:, 1] + 0.5) / looks_az - 0.5
-    lon, lat = gcps[:, 2], gcps[:, 3]
-
-    lon0 = math.floor(lon.min() / step) * step - 2 * step
-    lat0 = math.ceil(lat.max() / step) * step + 2 * step
-    nx = int(math.ceil((lon.max() - lon0) / step)) + 3
-    ny = int(math.ceil((lat0 - lat.min()) / step)) + 3
-
-    # 3rd-order polynomial for the parts outside the GCP cloud
-    x0, y0 = lon.mean(), lat.mean()
-
-    def terms(x, y):
-        return np.column_stack([(x - x0) ** i * (y - y0) ** j
-                                for i in range(4) for j in range(4 - i)])
-    a = terms(lon, lat)
-    cr = np.linalg.lstsq(a, row, rcond=None)[0]
-    cc = np.linalg.lstsq(a, col, rcond=None)[0]
-
-    gy = np.arange(0, ny + coarse, coarse)
-    gx = np.arange(0, nx + coarse, coarse)
-    LON, LAT = np.meshgrid(lon0 + (gx + 0.5) * step, lat0 - (gy + 0.5) * step)
-    r = griddata((lon, lat), row, (LON, LAT), method="linear")
-    c = griddata((lon, lat), col, (LON, LAT), method="linear")
-    out = np.isnan(r) | np.isnan(c)
-    if out.any():
-        t = terms(LON[out], LAT[out])
-        r[out], c[out] = t @ cr, t @ cc
-
-    rmap = np.empty((ny, nx), np.float32)
-    cmap = np.empty((ny, nx), np.float32)
-    fx = np.arange(nx, dtype=np.float32) / coarse
-    for y0_ in range(0, ny, 512):
-        y1_ = min(y0_ + 512, ny)
-        yy, xx = np.meshgrid(np.arange(y0_, y1_, dtype=np.float32) / coarse, fx,
-                             indexing="ij")
-        rmap[y0_:y1_] = map_coordinates(r, [yy, xx], order=1, mode="nearest")
-        cmap[y0_:y1_] = map_coordinates(c, [yy, xx], order=1, mode="nearest")
-    h, w = shape
-    bad = (rmap < -0.5) | (rmap > h - 0.5) | (cmap < -0.5) | (cmap > w - 0.5)
-    rmap[bad] = np.nan
-    cmap[bad] = np.nan
-    return rmap, cmap, lon0, lat0
-
-
-def _warp_nearest(img, rmap, cmap):
-    out = np.full(rmap.shape, np.nan, np.float32)
-    ok = np.isfinite(rmap)
-    r = np.clip(np.rint(rmap[ok]).astype(int), 0, img.shape[0] - 1)
-    c = np.clip(np.rint(cmap[ok]).astype(int), 0, img.shape[1] - 1)
-    out[ok] = img[r, c]
-    return out
-
-
-def make_fcc(out_dir, kind="pauli", looks_az=1, looks_rg=2, smooth=3,
-             pixel_deg=0.00025, geocode=True):
-    """
-    False colour composite from HH/HV/VH/VV.tif in out_dir.
-
-    Writes  FCC_<kind>.png             radar geometry
-            FCC_<kind>_geo.tif         RGBA on a regular lat/lon grid (EPSG:4326),
-                                       opens directly in QGIS   (geocode=True)
-            FCC_<kind>_map.png         the same with lat/lon axes (geocode=True)
-    Each channel is stretched 2-98 % in dB. Returns the list of written files.
-    """
-    plt = _plt()
-    chans = [_box(c, smooth) for c in _fcc_channels(out_dir, kind, looks_az, looks_rg)]
-    rgb = []
-    for c in chans:
-        with np.errstate(divide="ignore", invalid="ignore"):
-            d = 10.0 * np.log10(c)
-        v = d[np.isfinite(d)]
-        lo, hi = np.percentile(v, [2, 98])
-        rgb.append(np.clip((d - lo) / max(hi - lo, 1e-6), 0, 1))
-    rgb = np.dstack(rgb).astype(np.float32)
-    written = []
-
-    title = FCC_KINDS[kind]
-    fig, ax = plt.subplots(figsize=(15, 8), constrained_layout=True)
-    ax.imshow(np.nan_to_num(rgb), origin="lower", interpolation="nearest",
-              aspect=(22.66 * looks_az) / (7.195 * looks_rg))
-    ax.set_title(title)
-    png = os.path.join(out_dir, f"FCC_{kind}.png")
-    fig.savefig(png, dpi=200)
-    plt.close(fig)
-    written.append(png)
-
-    if geocode:
-        gcps = read_gcps(os.path.join(out_dir, "HH.tif"))
-        rmap, cmap, lon0, lat0 = _geocode_maps(gcps, rgb.shape[:2], looks_az, looks_rg,
-                                               pixel_deg)
-        geo = np.dstack([_warp_nearest(rgb[..., i], rmap, cmap) for i in range(3)])
-        ok = np.isfinite(geo).all(axis=2)
-        rgba = np.zeros(geo.shape[:2] + (4,), np.uint8)
-        rgba[..., :3] = np.round(np.nan_to_num(geo) * 255).astype(np.uint8)
-        rgba[..., 3] = np.where(ok, 255, 0)
-        tif = os.path.join(out_dir, f"FCC_{kind}_geo.tif")
-        tifffile.imwrite(tif, rgba, photometric="rgb", extrasamples=("unassalpha",),
-                         compression="zlib", tile=(256, 256), metadata=None, extratags=[
-                             (33550, "d", 3, (pixel_deg, pixel_deg, 0.0), True),
-                             (33922, "d", 6, (0.0, 0.0, 0.0, lon0, lat0, 0.0), True),
-                             (34735, "H", 16, (1, 1, 0, 3, 1024, 0, 1, 2, 1025, 0, 1, 1,
-                                               2048, 0, 1, 4326), True)])
-        written.append(tif)
-
-        ext = (lon0, lon0 + geo.shape[1] * pixel_deg, lat0 - geo.shape[0] * pixel_deg, lat0)
-        coslat = math.cos(math.radians((ext[2] + ext[3]) / 2))
-        fig, ax = plt.subplots(figsize=(10, 10), constrained_layout=True)
-        ax.imshow(np.nan_to_num(geo), extent=ext, aspect=1 / coslat, interpolation="nearest")
-        ax.set_title(title)
-        ax.set_xlabel("longitude (°E)")
-        ax.set_ylabel("latitude (°N)")
-        png = os.path.join(out_dir, f"FCC_{kind}_map.png")
-        fig.savefig(png, dpi=200)
-        plt.close(fig)
-        written.append(png)
-    return written
-
-
-# ===================================================================================
-if __name__ == "__main__":
-    import argparse
-
-    ap = argparse.ArgumentParser(description="EOS-04 L1 ScanSAR -> HH/HV/VH/VV.tif mosaics")
-    ap.add_argument("in_dir")
-    ap.add_argument("--out-dir")
-    ap.add_argument("--overlap", default="top", choices=OVERLAP_MODES)
-    ap.add_argument("--calibration-constant", type=float, default=None,
-                    help="multiplied to the data; default 10^(-K/20) from BAND_META")
-    ap.add_argument("--plots", action="store_true", help="also dB plots and Pauli FCC")
-    a = ap.parse_args()
-
-    files = import_eos04_l1(a.in_dir, a.out_dir, a.overlap, a.calibration_constant)
-    if a.plots:
-        plot_beams_db(a.in_dir)
-        plot_gaps(a.in_dir)
-        for p in POLS:
-            if p in files:
-                plot_mosaic_db(files[p])
-        if all(p in files for p in POLS):
-            for kind in FCC_KINDS:
-                make_fcc(files["out_dir"], kind)

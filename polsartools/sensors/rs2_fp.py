@@ -160,6 +160,14 @@ def import_rs2_fp(in_dir,mat='T3',
     else:
         raise ValueError(f'Unknown type {bsc} \n Available bsc: sigma0,gamma0,beta0')
 
+    # --- metadata at first read: full acquisition geometry from product.xml ---
+    try:
+        from polsartools.sensors.rs2_meta import read_rs2_meta
+        _meta, _aux = read_rs2_meta(in_dir, bsc)
+    except Exception as e:  # never block the import on metadata problems
+        print(f"Warning: could not read product.xml geometry ({e}); outputs will not carry orbit metadata")
+        _meta, _aux = None, {}
+
     temp_dir = None
     ext = 'bin' if fmt == 'bin' else 'tif'
     driver = 'ENVI' if fmt == 'bin' else None
@@ -223,3 +231,12 @@ def import_rs2_fp(in_dir,mat='T3',
                 shutil.rmtree(temp_dir)
             except Exception as e:
                 print(f"Warning: Could not delete temporary directory {temp_dir}: {e}")
+
+    # --- write polsartools.json (+ aux) next to the outputs ---
+    if _meta is not None:
+        from polsartools.meta.history import propagate
+        outs = sorted(os.path.join(final_out_dir, f) for f in os.listdir(final_out_dir)
+                      if f.endswith(('.tif', '.bin')))
+        effect = None if mat in ['S2', 'Sxy'] else {"kind": "multilook", "azlks": azlks, "rglks": rglks}
+        propagate([os.path.join(in_dir, "product.xml")], outs, effect=effect, step="import_rs2_fp",
+                  meta_override=_meta, aux_override=_aux)
