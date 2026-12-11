@@ -18,23 +18,45 @@ DEM_SOURCES = {
     "SRTM1": {
         "url_template": "https://s3.amazonaws.com/elevation-tiles-prod/skadi/{prefix}/{name}.hgt.gz",
         "ext": ".hgt.gz",
-        "extract": "gzip"
+        "extract": "gzip",
     },
     "COP30": {
-        "api_template": "https://portal.opentopography.org/API/globaldem?demtype=COP30&south={south}&north={north}&west={west}&east={east}&outputFormat=GTiff&API_Key={api_key}",
+        "url_template": (
+            "https://copernicus-dem-30m.s3.amazonaws.com/"
+            "Copernicus_DSM_COG_10_{ns}{lat:02d}_00_{ew}{lon:03d}_00_DEM/"
+            "Copernicus_DSM_COG_10_{ns}{lat:02d}_00_{ew}{lon:03d}_00_DEM.tif"
+        ),
         "ext": ".tif",
-        "extract": "direct"
+        "extract": "direct",
     },
     "COP90": {
-        "api_template": "https://portal.opentopography.org/API/globaldem?demtype=COP90&south={south}&north={north}&west={west}&east={east}&outputFormat=GTiff&API_Key={api_key}",
+        "url_template": (
+            "https://copernicus-dem-90m.s3.amazonaws.com/"
+            "Copernicus_DSM_COG_30_{ns}{lat:02d}_00_{ew}{lon:03d}_00_DEM/"
+            "Copernicus_DSM_COG_30_{ns}{lat:02d}_00_{ew}{lon:03d}_00_DEM.tif"
+        ),
         "ext": ".tif",
-        "extract": "direct"
+        "extract": "direct",
     },
     "SRTM3": {
         "url_template": "https://srtm.csi.cgiar.org/wp-content/uploads/files/srtm_5x5/TIFF/{name}.zip",
         "ext": ".zip",
-        "extract": "zip"
-    }
+        "extract": "zip",
+    },
+
+    "AW3D30": {
+        "ext": ".tif",
+        "extract": "vsis3",
+    },
+
+    "FABDEM": {
+        "url_template": (
+            "https://huggingface.co/buckets/links-ads/fabdem/resolve/tiles/"
+            "{folder}/{name}_FABDEM_V1-2.tif"
+        ),
+        "ext": ".tif",
+        "extract": "direct",
+    },
 }
 
 def tile_name(lat, lon):
@@ -53,7 +75,19 @@ def cgiar_tile_name(lat, lon):
     lon_index = int((lon_base + 180) // 5) + 1  # Left-right indexing
     return f"srtm_{lon_index:02d}_{lat_index:02d}"
 
+def fabdem_folder(lat, lon):
+    lat_min = (lat // 10) * 10
+    lat_max = lat_min + 10
+    lon_min = (lon // 10) * 10
+    lon_max = lon_min + 10
 
+    def fmt_lat(v):
+        return f"{'N' if v >= 0 else 'S'}{abs(int(v)):02d}"
+
+    def fmt_lon(v):
+        return f"{'E' if v >= 0 else 'W'}{abs(int(v)):03d}"
+
+    return f"{fmt_lat(lat_min)}{fmt_lon(lon_min)}-{fmt_lat(lat_max)}{fmt_lon(lon_max)}_FABDEM_V1-2"
 def download_tile(name, hgt_dir, dem_type="SRTM1"):
     meta = DEM_SOURCES.get(dem_type)
     if not meta:
@@ -62,28 +96,54 @@ def download_tile(name, hgt_dir, dem_type="SRTM1"):
     hgt_path = os.path.join(hgt_dir, f"{name}.hgt")
     tif_path = os.path.join(hgt_dir, f"{name}.tif")
 
-    # === Copernicus DEMs via OpenTopography API ===
+    # === ALOS World 3D 30m (AW3D30) via OpenTopography public S3 VRT ===
+    if dem_type == "AW3D30":
+        if os.path.exists(tif_path):
+            return tif_path
+
+        lat = int(name[1:3]) * (1 if name[0] == "N" else -1)
+        lon = int(name[4:7]) * (1 if name[3] == "E" else -1)
+        tile_bounds = (lon, lat, lon + 1, lat + 1)
+
+        gdal.SetConfigOption("AWS_S3_ENDPOINT", "opentopography.s3.sdsc.edu")
+        gdal.SetConfigOption("AWS_NO_SIGN_REQUEST", "YES")
+
+        try:
+            gdal.Warp(
+                tif_path,
+                "/vsis3/raster/AW3D30/AW3D30_global.vrt",
+                outputBounds=tile_bounds,
+                format="GTiff",
+                creationOptions=["COMPRESS=DEFLATE", "BIGTIFF=IF_SAFER"],
+            )
+            if os.path.exists(tif_path):
+                return tif_path
+            return None
+        except Exception as e:
+            if os.path.exists(tif_path):
+                os.remove(tif_path)
+            print(f"Error fetching AW3D30 tile {name}: {e}")
+            return None
+
+    # === Copernicus DEMs ===
     if dem_type.startswith("COP"):
-        api_key = os.getenv("OPENTOPO_API_KEY")
-        if not api_key:
-            raise EnvironmentError("Missing OpenTopography API key. Set OPENTOPO_API_KEY.")
+        if os.path.exists(tif_path):
+            return tif_path
 
-        lat = int(name[1:3]) * (1 if name[0] == 'N' else -1)
-        lon = int(name[4:7]) * (1 if name[3] == 'E' else -1)
-        south, north = lat, lat + 1
-        west, east = lon, lon + 1
-
-        url = meta["api_template"].format(south=south, north=north, west=west, east=east, api_key=api_key)
+        ns = name[0]
+        lat = int(name[1:3])
+        ew = name[3]
+        lon = int(name[4:7])
+        url = meta["url_template"].format(ns=ns, lat=lat, ew=ew, lon=lon)
 
         try:
             r = requests.get(url, timeout=60)
             if r.status_code == 200:
                 with open(tif_path, "wb") as f:
                     f.write(r.content)
-                # print(f"Downloaded: {name} ({dem_type})")
                 return tif_path
             else:
-                print(f"Copernicus tile not found: {name}")
+                print(f"Copernicus tile not found: {name} (HTTP {r.status_code})")
                 return None
         except Exception as e:
             print(f"Error downloading Copernicus tile {name}: {e}")
@@ -94,10 +154,8 @@ def download_tile(name, hgt_dir, dem_type="SRTM1"):
         url = meta["url_template"].format(name=name)
         archive_path = os.path.join(hgt_dir, f"{name}.zip")
 
-        # Skip download if any matching .tif already exists
         for file in os.listdir(hgt_dir):
             if file.startswith(name) and file.endswith(".tif"):
-                # print(f"Already downloaded: {file}")
                 return os.path.join(hgt_dir, file)
 
         try:
@@ -105,11 +163,9 @@ def download_tile(name, hgt_dir, dem_type="SRTM1"):
             if r.status_code == 200:
                 with open(archive_path, "wb") as f:
                     f.write(r.content)
-                with zipfile.ZipFile(archive_path, 'r') as zip_ref:
+                with zipfile.ZipFile(archive_path, "r") as zip_ref:
                     zip_ref.extractall(hgt_dir)
                 os.remove(archive_path)
-                # print(f"Downloaded: {name} (SRTM3)")
-                # Return first matching .tif file
                 for file in os.listdir(hgt_dir):
                     if file.startswith(name) and file.endswith(".tif"):
                         return os.path.join(hgt_dir, file)
@@ -122,13 +178,34 @@ def download_tile(name, hgt_dir, dem_type="SRTM1"):
             print(f"Error downloading CGIAR tile {name}: {e}")
             return None
 
+    # === FABDEM ===
+    if dem_type == "FABDEM":
+        if os.path.exists(tif_path):
+            return tif_path
+
+        lat = int(name[1:3]) * (1 if name[0] == "N" else -1)
+        lon = int(name[4:7]) * (1 if name[3] == "E" else -1)
+        folder = fabdem_folder(lat, lon)
+        url = meta["url_template"].format(folder=folder, name=name)
+
+        try:
+            r = requests.get(url, timeout=60)
+            if r.status_code == 200:
+                with open(tif_path, "wb") as f:
+                    f.write(r.content)
+                return tif_path
+            print(f"FABDEM tile not found: {name} (HTTP {r.status_code})")
+            return None
+        except Exception as e:
+            print(f"Error downloading FABDEM tile {name}: {e}")
+            return None
+
     # === SRTM1 ===
     prefix = name[:3]
     url = meta["url_template"].format(prefix=prefix, name=name)
     archive_path = os.path.join(hgt_dir, f"{name}{meta['ext']}")
 
     if os.path.exists(hgt_path):
-        # print(f"Already downloaded: {name}")
         return hgt_path
 
     try:
@@ -137,10 +214,9 @@ def download_tile(name, hgt_dir, dem_type="SRTM1"):
             with open(archive_path, "wb") as f:
                 f.write(r.content)
             if meta["extract"] == "gzip":
-                with gzip.open(archive_path, 'rb') as f_in, open(hgt_path, 'wb') as f_out:
+                with gzip.open(archive_path, "rb") as f_in, open(hgt_path, "wb") as f_out:
                     shutil.copyfileobj(f_in, f_out)
             os.remove(archive_path)
-            # print(f"Downloaded: {name} ({dem_type})")
             return hgt_path
         else:
             print(f"Tile not found: {name}")
@@ -226,12 +302,13 @@ def prepare_dem(bbox,out_path="dem.tif",
             yield lst[i:i + size]
 
     hgt_paths = []
+    tif_dem_types = {"COP30", "COP90", "SRTM3", "AW3D30", "FABDEM"}
 
     # Create a single progress bar over all tiles
     with tqdm(total=len(tiles), desc="Downloading tiles", unit="tile") as pbar:
         for batch in chunk(list(tiles), tile_limit):
             for name in batch:
-                ext = ".tif" if dem_type in ["COP30", "COP90", "SRTM3"] else ".hgt"
+                ext = ".tif" if dem_type in tif_dem_types else ".hgt"
                 hgt_path = os.path.join(hgt_dir, f"{name}{ext}")
 
                 if os.path.exists(hgt_path):
@@ -240,30 +317,43 @@ def prepare_dem(bbox,out_path="dem.tif",
                     continue
 
                 downloaded = download_tile(name, hgt_dir=hgt_dir, dem_type=dem_type)
-                if downloaded or (not downloaded and dem_type == "SRTM1"):
-                    if not downloaded:
-                        create_empty_hgt(hgt_path)
+                if downloaded:
+                    hgt_paths.append(downloaded)
+                elif dem_type == "SRTM1":
+                    create_empty_hgt(hgt_path)
                     hgt_paths.append(hgt_path)
 
                 pbar.update(1)
 
+    # Filter out any accidental None entries before building the VRT
+    hgt_paths = [p for p in hgt_paths if p is not None and os.path.exists(p)]
+    if not hgt_paths:
+        raise RuntimeError(f"No valid {dem_type} tiles were found for bbox {bbox}.")
+
     print(f"\nProcessing {len(hgt_paths)} tiles...")
 
     # === Mosaic and optional correction ===
-    vrt_path = os.path.splitext(out_path)[0] + ".vrt"  
+    vrt_path = os.path.splitext(out_path)[0] + ".vrt"
     gdal.BuildVRT(vrt_path, hgt_paths)
 
     warp_args = {
         "format": "GTiff",
-        "creationOptions": ["BIGTIFF=IF_SAFER"]
+        "creationOptions": ["BIGTIFF=IF_SAFER"],
     }
 
-    if apply_correction and dem_type in ["SRTM1", "SRTM3"]:
-        warp_args.update({
-            "srcSRS": "EPSG:4326+5773",
-            "dstSRS": "EPSG:4326+4979",
-            "warpOptions": ["SOURCE_EXTRA=1000"]
-        })
+    if apply_correction:
+        if dem_type in {"SRTM1", "SRTM3", "AW3D30"}:
+            warp_args.update({
+                "srcSRS": "EPSG:4326+5773",
+                "dstSRS": "EPSG:4326+4979",
+                "warpOptions": ["SOURCE_EXTRA=1000"],
+            })
+        elif dem_type in {"COP30", "COP90", "FABDEM"}:
+            warp_args.update({
+                "srcSRS": "EPSG:4326+3855",
+                "dstSRS": "EPSG:4326+4979",
+                "warpOptions": ["SOURCE_EXTRA=1000"],
+            })
 
     if clip:
         warp_args["outputBounds"] = (xmin, ymin, xmax, ymax)
@@ -284,3 +374,79 @@ def prepare_dem(bbox,out_path="dem.tif",
 
 # # prepare_dem(bbox, out_path="cop30_mosaic.tif", dem_type="COP30")
 # # prepare_dem(bbox, out_path="cop90_mosaic.tif", dem_type="COP90")
+
+
+LUNAR_SOURCES = {
+    # Example local or URL-accessible GeoTIFF / FLOAT.IMG path
+    # e.g. downloaded from NASA PGDA / PDS / ODE
+    "LOLA_128PPD": {
+        "url": "https://pgda.gsfc.nasa.gov/products/95",  # check exact file link on PGDA/PDS/ODE
+        "scale": 1.0,  # set to 0.5 if using integer .IMG with 0.5 m/DN scaling
+    },
+    "SLDEM2015": {
+        "base_url": "https://imbrium.mit.edu/DATA/SLDEM2015/",  # check PGDA product 54 for exact filenames
+        "scale": 1.0,
+    },
+}
+
+@time_it
+def prepare_lunar_dem(
+    src_path,
+    out_path="lunar_dem.tif",
+    bbox=None,
+    scale=1.0,
+    nodata=-32768.0,
+):
+    """
+    Clips and normalizes a lunar DEM (such as LOLA or SLDEM2015) to a GeoTIFF.
+
+    Parameters
+    ----------
+    src_path : str or path-like
+        Local raster path (.tif, .img, .jp2) or GDAL virtual path (/vsicurl/...).
+    out_path : str
+        Output GeoTIFF path.
+    bbox : tuple of float, optional
+        (xmin, ymin, xmax, ymax) in the source raster's coordinate units/degrees.
+    scale : float
+        Multiplicative scale factor applied to pixel values (e.g., 0.5 for scaled LOLA DN).
+    nodata : float
+        Output NoData value.
+    """
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    scaled_vrt = os.path.splitext(out_path)[0] + "_scaled.vrt"
+
+    if scale != 1.0:
+        # Build a VRT that scales pixel DNs before warping/clipping
+        src_ds = gdal.Open(src_path)
+        if src_ds is None:
+            raise FileNotFoundError(f"Could not open lunar DEM source: {src_path}")
+        gdal.Translate(scaled_vrt, src_ds, format="VRT")
+        src_ds = None
+
+        with open(scaled_vrt, "r", encoding="utf-8") as f:
+            vrt_xml = f.read()
+        vrt_xml = vrt_xml.replace(
+            "<SimpleSource>",
+            f"<ComplexSource><ScaleRatio>{scale}</ScaleRatio><ScaleOffset>0</ScaleOffset>",
+        ).replace("</SimpleSource>", "</ComplexSource>")
+        with open(scaled_vrt, "w", encoding="utf-8") as f:
+            f.write(vrt_xml)
+        warp_input = scaled_vrt
+    else:
+        warp_input = src_path
+
+    warp_args = {
+        "format": "GTiff",
+        "dstNodata": nodata,
+        "creationOptions": ["BIGTIFF=IF_SAFER", "COMPRESS=DEFLATE"],
+    }
+    if bbox is not None:
+        warp_args["outputBounds"] = bbox
+
+    gdal.Warp(out_path, warp_input, **warp_args)
+
+    if os.path.exists(scaled_vrt):
+        os.remove(scaled_vrt)
+
+    return out_path

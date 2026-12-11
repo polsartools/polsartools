@@ -9,11 +9,15 @@
 * a callable ``fn(bbox)``   -> returns a path, a ``gdal.Dataset`` or
                                ``(array, geotransform, crs_wkt[, nodata])``
   with ``bbox = (west, south, east, north)`` in degrees on the target body.
+
+Band scale/offset are applied (LOLA LDEM int16 x 0.5), and lunar DEMs holding the
+radius instead of the height (values > R/2) get the body radius subtracted.
 """
 from __future__ import annotations
 
 import glob
 import os
+import sys
 import warnings
 from typing import Optional
 
@@ -41,6 +45,10 @@ class DEMSource:
 
 def resolve_dem(dem, bbox, work_dir: str, body, dem_vertical: Optional[str] = None, **dem_kwargs) -> DEMSource:
     default_vertical = "geoid:egm96" if body.is_earth else "body"
+    if dem_vertical == "radius":      # handled by normalize_heights; heights are then "body"
+        norm_vertical, dem_vertical = "radius", "body"
+    else:
+        norm_vertical = dem_vertical
     if dem is None or isinstance(dem, (int, float)):
         return DEMSource(constant=float(dem or 0.0), vertical="ellipsoid", label=f"constant:{float(dem or 0.0)}")
     if isinstance(dem, str) and dem.upper() in DOWNLOADABLE and not os.path.exists(dem):
@@ -65,20 +73,125 @@ def resolve_dem(dem, bbox, work_dir: str, body, dem_vertical: Optional[str] = No
             vrt = os.path.join(work_dir, "dem_tiles.vrt")
             gdal.BuildVRT(vrt, tiles)
             lab = "tiles|" + "|".join(f"{t}:{os.path.getsize(t)}" for t in tiles)
-            return DEMSource(path=vrt, vertical=dem_vertical or default_vertical, label=lab)
+            path, note = normalize_heights(vrt, body, work_dir, norm_vertical)
+            return DEMSource(path=path, vertical=dem_vertical or default_vertical, label=lab + note)
         if not os.path.isfile(dem):
             raise FileNotFoundError(dem)
         st = os.stat(dem)
-        return DEMSource(path=dem, vertical=dem_vertical or default_vertical,
-                         label=f"{os.path.abspath(dem)}|{st.st_size}|{int(st.st_mtime)}")
+        lab = f"{os.path.abspath(dem)}|{st.st_size}|{int(st.st_mtime)}"
+        path, note = normalize_heights(dem, body, work_dir, norm_vertical)
+        return DEMSource(path=path, vertical=dem_vertical or default_vertical, label=lab + note)
     if isinstance(dem, gdal.Dataset):
         lab = "dataset|%s|%s|%d" % (dem.GetDescription(), dem.GetGeoTransform(), dem.GetRasterBand(1).Checksum())
+        path, note = normalize_heights(dem, body, work_dir, norm_vertical)
+        if isinstance(path, str):
+            return DEMSource(path=path, vertical=dem_vertical or default_vertical, label=lab + note)
         return DEMSource(dataset=dem, vertical=dem_vertical or default_vertical, label=lab)
     if callable(dem):
         out = dem(tuple(bbox))
         return resolve_dem(out if not isinstance(out, tuple) else _array_to_ds(*out),
-                           bbox, work_dir, body, dem_vertical)
+                           bbox, work_dir, body, norm_vertical)
     raise TypeError(f"Unsupported DEM input {type(dem)}")
+
+
+_NOTED = set()
+
+
+def normalize_heights(src, body, work_dir, dem_vertical=None):
+    """Return (gdal source, note) with heights in metres above the body's reference.
+
+    * applies the band scale/offset (e.g. LOLA LDEM int16 with scale 0.5) - gdal.Warp
+      ignores them otherwise;
+    * lunar/planetary DEMs that store the RADIUS (offset 1737400 in the PDS label, or
+      values > half the body radius) get the body radius subtracted. Pass
+      ``dem_vertical="radius"`` to force it, or ``"body"`` to skip the check.
+    Returns the input unchanged (note "") when nothing is needed.
+    """
+    ds = src if isinstance(src, gdal.Dataset) else gdal.Open(src)
+    b = ds.GetRasterBand(1)
+    scale, offset = b.GetScale(), b.GetOffset()
+    scale = 1.0 if scale in (None, 0) else float(scale)
+    offset = 0.0 if offset is None else float(offset)
+    sub = 0.0
+    if dem_vertical == "radius":
+        sub = body.a
+    elif dem_vertical is None and not body.is_earth:
+        try:
+            mn, mx = b.ComputeRasterMinMax(True)
+            nd = b.GetNoDataValue()
+            v = np.array([mn, mx], float) * scale + offset
+            if nd is not None and mn == nd:
+                v = np.array([mx * scale + offset] * 2)
+            if np.all(v > 0.5 * body.a):
+                sub = body.a
+        except RuntimeError:
+            pass
+    if scale == 1.0 and offset == 0.0 and sub == 0.0:
+        return (src, "")
+    os.makedirs(work_dir, exist_ok=True)
+    name = os.path.splitext(os.path.basename(ds.GetDescription() or "dem"))[0] or "dem"
+    vrt0 = os.path.join(work_dir, f"{name}_scaled.vrt")
+    gdal.Translate(vrt0, ds, format="VRT")
+    v = gdal.Open(vrt0, gdal.GA_Update)
+    vb = v.GetRasterBand(1)
+    vb.SetScale(scale)
+    vb.SetOffset(offset - sub)
+    v = None
+    vrt = os.path.join(work_dir, f"{name}_heights.vrt")
+    gdal.Translate(vrt, vrt0, format="VRT", unscale=True, outputType=gdal.GDT_Float32)
+    note = f"|scale={scale:g},offset={offset:g},minus_radius={sub:g}"
+    msg = f"DEM {name}: heights = value * {scale:g} + {offset:g}" + (f" - {sub:g} (radius -> height)" if sub else "")
+    if msg not in _NOTED:
+        _NOTED.add(msg)
+        print("NOTE: " + msg, flush=True)
+    return vrt, note
+
+
+def sample_dem(dem, lat, lon, body, work_dir=None, dem_vertical=None, geoid="auto"):
+    """Heights above the body reference (Earth: ellipsoidal) at points from a DEM.
+
+    Works on any body: the DEM is warped to a local projected grid around the points
+    (polar stereographic near the poles) and sampled bilinearly. NaN outside the DEM."""
+    import tempfile
+    from .grid import auto_crs
+    from pyproj import CRS, Transformer
+    lat, lon = np.asarray(lat, float), np.asarray(lon, float)
+    work_dir = work_dir or tempfile.mkdtemp(prefix="pst_dem_")
+    m = 0.05
+    lon_c = float(np.degrees(np.angle(np.mean(np.exp(1j * np.radians(lon))))))
+    w, e = float(np.min(lon)) - m, float(np.max(lon)) + m
+    if e - w > 180:  # dateline / pole: take the whole longitude range
+        w, e = -180.0, 180.0
+    bbox = (w, max(-90.0, float(np.min(lat)) - m), e, min(90.0, float(np.max(lat)) + m))
+    src = resolve_dem(dem, bbox, work_dir, body, dem_vertical)
+    if src.constant is not None:
+        H = np.full(lat.shape, src.constant, float)
+    else:
+        crs = auto_crs(body, lon_c, float(np.mean(lat)), (float(np.min(lat)), float(np.max(lat))))
+        x, y = Transformer.from_crs(CRS.from_user_input(body.geographic_crs), crs, always_xy=True).transform(lon, lat)
+        x, y = np.asarray(x, float), np.asarray(y, float)
+        pad = 500.0
+        xmin, xmax, ymin, ymax = x.min() - pad, x.max() + pad, y.min() - pad, y.max() + pad
+        res = max(5.0, max(xmax - xmin, ymax - ymin) / 4000.0)
+        ds = gdal.Warp("", src.gdal_source(), format="MEM", outputBounds=(xmin, ymin, xmax, ymax),
+                       xRes=res, yRes=res, dstSRS=crs.to_wkt(), outputType=gdal.GDT_Float32,
+                       dstNodata=np.nan, resampleAlg="bilinear")
+        a = ds.GetRasterBand(1).ReadAsArray().astype(float)
+        gt = ds.GetGeoTransform()
+        ds = None
+        a[a < -1e5] = np.nan
+        c = (x - gt[0]) / gt[1] - 0.5
+        r = (y - gt[3]) / gt[5] - 0.5
+        c0 = np.clip(np.floor(c).astype(int), 0, a.shape[1] - 2)
+        r0 = np.clip(np.floor(r).astype(int), 0, a.shape[0] - 2)
+        fc, fr = c - c0, r - r0
+        H = (a[r0, c0] * (1 - fc) * (1 - fr) + a[r0, c0 + 1] * fc * (1 - fr)
+             + a[r0 + 1, c0] * (1 - fc) * fr + a[r0 + 1, c0 + 1] * fc * fr)
+    if geoid == "auto":
+        geoid = src.vertical.split(":", 1)[1] if src.vertical.startswith("geoid") else None
+    if geoid is not None and body.is_earth:
+        H = H + geoid_on_grid(geoid, lat, lon)
+    return H
 
 
 def _array_to_ds(array, geotransform, crs, nodata=None):
@@ -152,8 +265,16 @@ def geoid_on_grid(geoid, lat: np.ndarray, lon: np.ndarray, grid=None) -> np.ndar
     raise ValueError(f"Unknown geoid {geoid!r}")
 
 
+_GEOID_GRIDS = {"egm96": "us_nga_egm96_15.tif", "egm2008": "us_nga_egm08_25.tif"}
+_GEOID_WARNED = set()
+
+
 def _proj_geoid(key, lat, lon):
+    """Geoid undulation from PROJ. Ballpark (no-grid) transformations are refused:
+    without the grid PROJ silently returns N = 0, i.e. no geoid correction at all
+    (tens of metres in height, tens of metres of geolocation error)."""
     from pyproj import Transformer
+    from pyproj.exceptions import ProjError
     import pyproj
     crs = {"egm96": "EPSG:4326+5773", "egm2008": "EPSG:4326+3855"}[key]
     fin = np.isfinite(lat) & np.isfinite(lon)
@@ -166,17 +287,30 @@ def _proj_geoid(key, lat, lon):
     glon = np.arange(lo.min() - step, lo.max() + 2 * step, step)
     LO, LA = np.meshgrid(glon, glat)
     h = None
-    for net in (False, True):
-        if net:
-            pyproj.network.set_network_enabled(True)
-        tr = Transformer.from_crs(crs, "EPSG:4979", always_xy=True)
-        _, _, hh = tr.transform(LO, LA, np.zeros_like(LO))
-        if np.all(np.isfinite(hh)):
-            h = hh
-            break
+    net0 = pyproj.network.is_network_enabled()
+    try:
+        for net in (False, True):
+            pyproj.network.set_network_enabled(net)
+            try:
+                tr = Transformer.from_crs(crs, "EPSG:4979", always_xy=True, allow_ballpark=False)
+                _, _, hh = tr.transform(LO, LA, np.zeros_like(LO))
+            except ProjError:
+                continue
+            if np.all(np.isfinite(hh)) and np.any(hh != 0):
+                h = hh
+                break
+    finally:
+        pyproj.network.set_network_enabled(net0)
     if h is None:
-        warnings.warn(f"PROJ could not evaluate the {key} geoid grid (install proj-data or allow network "
-                      "access); continuing WITHOUT geoid correction. Pass geoid=<raster|metres> to override.")
+        msg = (f"PROJ could not evaluate the {key} geoid ({_GEOID_GRIDS[key]} not installed and not "
+               "downloadable); continuing WITHOUT geoid correction, heights may be off by tens of metres "
+               "(tens of metres of geolocation error). "
+               f"Fix: `projsync --file {_GEOID_GRIDS[key]}` or `conda install proj-data`, or pass "
+               f"geoid=<path to {_GEOID_GRIDS[key]}> or a number in metres.")
+        if key not in _GEOID_WARNED:      # polsartools silences warnings globally: print as well
+            _GEOID_WARNED.add(key)
+            print("WARNING: " + msg, file=sys.stderr, flush=True)
+        warnings.warn(msg)
         return out
     from scipy.interpolate import RegularGridInterpolator
     f = RegularGridInterpolator((glat, glon), h)

@@ -85,7 +85,8 @@ def geocode(in_dir, dem=None, spacing="auto", crs="auto", files=None, out_dir=No
             extras=("lia", "mask"), fmt="tif", output_format=None, comp=True,
             cog=False, ovr=[2, 4, 8, 16], tile_size=512, batch_tiles=8, max_workers=None,
             lut_dir=None, reuse_lut=True, bounds=None, progress_callback=None, verbose=True,
-            **dem_kwargs):
+            refine="auto", refine_image=None, refine_min_ratio=2.5, refine_min_shift_px=0.5,
+            geometry_offsets=None, **dem_kwargs):
     """Terrain-correct (geocode) a polsartools folder or raster.
 
     Uses the product metadata (``polsartools.json``) written by the sensor reader and
@@ -136,10 +137,33 @@ def geocode(in_dir, dem=None, spacing="auto", crs="auto", files=None, out_dir=No
     reuse_lut : bool
         Reuse a cached lookup table for the same orbit, grid, DEM and geoid.
 
+    refine : "auto" | True | False
+        Image-to-DEM refinement of the geolocation (default "auto"). After geocoding,
+        the image is compared with a radar image simulated from the DEM
+        (:func:`check_dem_registration`). If it is off by more than
+        ``refine_min_shift_px`` output pixels and the match is reliable (peak ratio >=
+        ``refine_min_ratio``), the azimuth-time and slant-range offsets that remove the
+        shift are fitted (:func:`fit_geometry_offsets`) and everything is geocoded again
+        with them. The fit is kept only if it reduces the shift by at least half.
+        True: same, but also refines shifts below ``refine_min_shift_px``.
+        False: plain DEM + orbit geocoding. The result and the decision are in
+        ``<out_dir>/geolocation_refinement.json`` and polsartools.json ``map_grid``.
+        Needs a real DEM (not a constant height) and an intensity-like raster
+        (T11/C11/span/s11/HH, or ``refine_image``).
+    geometry_offsets : None | (time_s, slant_range_m)
+        Offsets added to the line times and slant ranges before geocoding (what the
+        refinement found; can also be given by hand).
+
     Returns
     -------
-    dict with ``out_dir``, ``files``, ``lut_dir``, ``grid``.
+    dict with ``out_dir``, ``files``, ``lut_dir``, ``grid`` (+ ``refinement``).
     """
+    call_args = dict(dem=dem, spacing=spacing, crs=crs, files=files, out_dir=out_dir, method=method,
+                     resampling=resampling, geoid=geoid, dem_vertical=dem_vertical, extras=extras, fmt=fmt,
+                     output_format=output_format, comp=comp, cog=cog, ovr=ovr, tile_size=tile_size,
+                     batch_tiles=batch_tiles, max_workers=max_workers, lut_dir=lut_dir, reuse_lut=reuse_lut,
+                     bounds=bounds, progress_callback=progress_callback, verbose=verbose, **dem_kwargs)
+    in_dir_arg = in_dir
     if os.path.isfile(in_dir):
         files = [in_dir]
         in_dir = os.path.dirname(os.path.abspath(in_dir))
@@ -147,6 +171,11 @@ def geocode(in_dir, dem=None, spacing="auto", crs="auto", files=None, out_dir=No
     meta, aux = read_meta(in_dir)
     if meta and meta.get("geocoded"):
         raise ValueError(f"{in_dir} is already geocoded")
+    if geometry_offsets is not None and meta and meta.get("radar_grid"):
+        meta = copy.deepcopy(meta)
+        dt_off, dr_off = (float(v) for v in geometry_offsets)
+        meta["radar_grid"]["first_line_time"] = float(meta["radar_grid"]["first_line_time"]) + dt_off
+        meta["radar_grid"]["near_range"] = float(meta["radar_grid"]["near_range"]) + dr_off
     if files:  # bare names are taken relative to in_dir
         files = [f if os.path.exists(f) or not os.path.isdir(in_dir) else os.path.join(in_dir, f) for f in files]
     files = [os.path.abspath(f) for f in (files or _list_rasters(in_dir, meta))]
@@ -219,7 +248,13 @@ def geocode(in_dir, dem=None, spacing="auto", crs="auto", files=None, out_dir=No
         geoid_kind = dsrc.vertical.split(":", 1)[1] if dsrc.vertical.startswith("geoid") else None
     else:
         geoid_kind = geoid
-    key = lut_key(meta, grid, dsrc.label, geoid_kind)
+    geoid_tag = str(geoid_kind)
+    if isinstance(geoid_kind, str) and geoid_kind.lower() in ("egm96", "egm2008"):
+        # the geoid value is part of the cache key: a LUT made while the PROJ grid was
+        # missing (N = 0) must not be reused once the grid is installed
+        n0 = geoid_on_grid(geoid_kind, np.array([float(np.mean(lat))]), np.array([float(np.mean(lon))]))
+        geoid_tag += f"|N0={float(n0[0]):.2f}"
+    key = lut_key(meta, grid, dsrc.label, geoid_tag)
     cdir = os.path.join(work_dir, "lut_" + key)
     have = reuse_lut and os.path.isfile(os.path.join(cdir, LUT_FILE)) \
         and os.path.isfile(os.path.join(cdir, "done.json"))
@@ -289,7 +324,9 @@ def geocode(in_dir, dem=None, spacing="auto", crs="auto", files=None, out_dir=No
     mnew["map_grid"] = {"crs": grid.wkt, "geotransform": list(grid.gt), "width": grid.width,
                         "height": grid.height, "spacing": spacing, "method": "range-doppler",
                         "dem": dsrc.label, "dem_vertical": dsrc.vertical, "geoid": str(geoid_kind),
-                        "lut": cdir}
+                        "lut": cdir,
+                        "geometry_offsets": None if geometry_offsets is None else
+                        {"time_s": float(geometry_offsets[0]), "slant_range_m": float(geometry_offsets[1])}}
     vts = {os.path.basename(o): s[1] for o, s in zip(outs, sources)}
     vts.update({os.path.basename(o): ("class" if "mask" in o else "continuous") for o in extra_outs})
     propagate(files, outs + extra_outs, effect={"kind": "geocoded"}, step="geocode", meta_override=mnew,
@@ -299,7 +336,90 @@ def geocode(in_dir, dem=None, spacing="auto", crs="auto", files=None, out_dir=No
         export_cog(out_dir, files=outs)
     if verbose:
         print(f"Geocoded {len(outs)} raster(s) -> {out_dir}")
-    return {"out_dir": out_dir, "files": outs + extra_outs, "lut_dir": cdir, "grid": grid}
+    result = {"out_dir": out_dir, "files": outs + extra_outs, "lut_dir": cdir, "grid": grid}
+    if refine and dsrc.constant is None:
+        result = _refine(result, in_dir_arg, in_dir, meta, files, call_args, geometry_offsets, refine,
+                         refine_image, refine_min_ratio, refine_min_shift_px, extras, verbose)
+    return result
+
+
+_INTENSITY = ("T11", "C11", "span", "Span", "s11", "HH", "hh", "VV", "vv", "C22", "T22")
+
+
+def _refine(result, in_dir_arg, in_dir, meta, files, call_args, offsets0, refine, refine_image,
+            min_ratio, min_shift_px, extras, verbose):
+    """Image-to-DEM refinement (see ``geocode(refine=...)``)."""
+    from polsartools.meta.sidecar import read_meta as _rm, write_meta as _wm
+    from .qa import check_dem_registration, fit_geometry_offsets
+    log = print if verbose else (lambda *a, **k: None)
+    out_dir, grid = result["out_dir"], result["grid"]
+    px = abs(grid.gt[1])
+    rep = {"mode": str(refine), "status": "", "pixel_m": px}
+
+    def done(status, **kw):
+        rep["status"] = status
+        rep.update(kw)
+        log("Geolocation refinement: " + status)
+        try:
+            with open(os.path.join(out_dir, "geolocation_refinement.json"), "w") as f:
+                json.dump(rep, f, indent=1, default=float)
+            m, a = _rm(out_dir)
+            if m is not None:
+                m.setdefault("map_grid", {})["refinement"] = {k: v for k, v in rep.items() if k != "fit"}
+                _wm(out_dir, m, a)
+        except Exception:
+            pass
+        result["refinement"] = rep
+        return result
+
+    names = {os.path.splitext(os.path.basename(f))[0]: f for f in files}
+    img = refine_image or next((names[n] for n in _INTENSITY if n in names), None)
+    if img is None:
+        return done("skipped: no intensity raster (T11/C11/span/s11/HH) among the inputs; "
+                    "pass refine_image=")
+    img_name = os.path.splitext(os.path.basename(img))[0]
+    geo_img = os.path.join(out_dir, os.path.basename(img) if os.path.isabs(img) else img)
+    geo_img = os.path.splitext(geo_img)[0] + os.path.splitext(result["files"][0])[1]
+    try:
+        reg = check_dem_registration(out_dir, image=geo_img, verbose=False, lut_dir=result["lut_dir"])
+    except Exception as e:
+        return done(f"skipped: registration check failed ({e})")
+    rep["before"] = {k: reg.get(k) for k in ("shift_m", "dx_m", "dy_m", "along_track_m", "across_track_m",
+                                             "peak_ratio")}
+    if reg["peak_ratio"] < min_ratio:
+        return done(f"kept DEM+orbit geocoding: image/DEM match too weak to refine (peak ratio "
+                    f"{reg['peak_ratio']:.1f} < {min_ratio}); shift estimate {reg['shift_m']:.1f} m")
+    if refine == "auto" and reg["shift_m"] < min_shift_px * px:
+        return done(f"not needed: image is {reg['shift_m']:.1f} m from the DEM "
+                    f"(< {min_shift_px} pixel)")
+    log(f"Image is {reg['shift_m']:.1f} m from the DEM (peak ratio {reg['peak_ratio']:.1f}): "
+        "fitting timing / range offsets ...")
+    kw = {k: v for k, v in call_args.items() if k in ("crs", "resampling", "geoid", "dem_vertical",
+                                                       "tile_size", "batch_tiles", "max_workers")}
+    fit = fit_geometry_offsets(in_dir, call_args["dem"], image=img if os.path.isabs(img) else
+                               os.path.join(in_dir, img), spacing=px, verbose=verbose,
+                               geometry_offsets=offsets0, **kw)
+    rep["fit"] = fit
+    if not (fit["shift_after_m"] < 0.5 * fit["shift_before_m"] and fit["peak_ratio"] >= min_ratio):
+        return done(f"kept DEM+orbit geocoding: the fit did not converge (shift {fit['shift_before_m']:.1f} -> "
+                    f"{fit['shift_after_m']:.1f} m)")
+    o0 = offsets0 or (0.0, 0.0)
+    offs = (o0[0] + fit["time_offset_s"], o0[1] + fit["range_offset_m"])
+    log(f"Re-geocoding with time {offs[0]:+.4f} s, slant range {offs[1]:+.1f} m ...")
+    ca = dict(call_args)
+    ca.update(files=files, refine=False, geometry_offsets=offs)
+    res2 = geocode(in_dir_arg, **ca)
+    result.clear()
+    result.update(res2)
+    try:
+        reg2 = check_dem_registration(out_dir, image=geo_img, verbose=False, lut_dir=res2["lut_dir"])
+        after = {k: reg2.get(k) for k in ("shift_m", "dx_m", "dy_m", "peak_ratio")}
+    except Exception:
+        after = {"shift_m": fit["shift_after_m"]}
+    return done(f"applied: time {offs[0]:+.4f} s, slant range {offs[1]:+.1f} m; shift "
+                f"{reg['shift_m']:.1f} -> {after['shift_m']:.1f} m",
+                geometry_offsets={"time_s": offs[0], "slant_range_m": offs[1],
+                                  "along_track_m": fit["along_track_m"]}, after=after)
 
 
 def _write_extras(cdir, grid, body, H):

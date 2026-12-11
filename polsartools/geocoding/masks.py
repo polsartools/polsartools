@@ -11,9 +11,10 @@ def surface_normal_enu(height, grid, body):
     dh_drow, dh_dcol = np.gradient(height.astype(np.float64))
     gx = dh_dcol / dx
     gy = -dh_drow / dy
-    g = grid.grid_convergence(body)
-    if g:
-        gx, gy = gx * np.cos(g) + gy * np.sin(g), -gx * np.sin(g) + gy * np.cos(g)
+    g = grid.grid_convergence_field(body)   # per pixel: varies strongly near the poles
+    if np.any(g):
+        cg, sg = np.cos(g), np.sin(g)
+        gx, gy = gx * cg + gy * sg, -gx * sg + gy * cg
     n = np.stack([-gx, -gy, np.ones_like(gx)], -1)
     return n / np.linalg.norm(n, axis=-1, keepdims=True)
 

@@ -118,6 +118,24 @@ def write_bin(file,wdata):
     # outdata.GetRasterBand(1).SetNoDataValue(np.NaN)##if you want these values transparent
     outdata.FlushCache() ##saves to disk!! 
 
+def _write_ch2_meta(in_dir, out_dir, single_look, azlks, rglks, rows, cols, step):
+    """Orbit + radar timing from the SLI label / g_oat / g_sli files -> polsartools.json,
+    so the outputs can be terrain-corrected with pst.geocode. Never blocks the import."""
+    try:
+        from polsartools.meta.history import propagate
+        from polsartools.sensors.ch2_meta import read_ch2_meta
+        meta, aux = read_ch2_meta(in_dir, product='sli', n_lines=rows, n_pixels=cols)
+        outs = sorted(os.path.join(out_dir, f) for f in os.listdir(out_dir) if f.endswith(('.tif', '.bin')))
+        effect = None if single_look else {"kind": "multilook", "azlks": int(azlks or 1), "rglks": int(rglks or 1)}
+        propagate([os.path.join(in_dir, meta["source"]["files"]["label"])], outs, effect=effect, step=step,
+                  meta_override=meta, aux_override=aux)
+        for n in meta["source"]["notes"]:
+            print("CH2 geometry:", n)
+    except Exception as e:
+        print(f"Warning: Chandrayaan-2 geometry metadata not written ({e}); "
+              "pst.geocode will fall back to GCP/geolocation warp")
+
+
 @time_it
 def import_chyaan2_fp(in_dir,mat='T3',azlks=None,rglks=None,
                fmt='tif', cog=False,ovr = [2, 4, 8, 16],comp=False,
@@ -328,6 +346,10 @@ def import_chyaan2_fp(in_dir,mat='T3',azlks=None,rglks=None,
             except Exception as e:
                 print(f"Warning: Could not delete temporary directory {temp_dir}: {e}")
 
+    # --- geometry metadata (polsartools.json) for pst.geocode ---
+    _write_ch2_meta(in_dir, final_out_dir, mat in ['S2', 'Sxy'], azlks, rglks, rows, cols,
+                    'import_chyaan2_fp')
+
 #############################################################
 @time_it
 def import_chyaan2_cp(in_dir,mat='C2',azlks=None,rglks=None,
@@ -495,4 +517,8 @@ def import_chyaan2_cp(in_dir,mat='C2',azlks=None,rglks=None,
                 shutil.rmtree(temp_dir)
             except Exception as e:
                 print(f"Warning: Could not delete temporary directory {temp_dir}: {e}")
+
+    # --- geometry metadata (polsartools.json) for pst.geocode ---
+    _write_ch2_meta(in_dir, final_out_dir, mat in ['Sxy'], azlks, rglks, rows, cols,
+                    'import_chyaan2_cp')
 

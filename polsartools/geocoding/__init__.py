@@ -10,4 +10,5 @@ from .body import EARTH, MOON, Body, get_body  # noqa: F401
 from .geometry import SARGeometry  # noqa: F401
 from .grid import OutputGrid, auto_crs  # noqa: F401
 from .orbit import Orbit  # noqa: F401
+from .qa import apply_geometry_offsets, check_dem_registration, estimate_shift, fit_geometry_offsets  # noqa: F401
 from .rangedoppler import geo2rdr, rdr2geo  # noqa: F401
