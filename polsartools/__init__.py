@@ -27,6 +27,7 @@ from .sensors.nisar_h5_tif import nisar_h5_tif
 from .sensors.eos04 import import_eos04_l1
 from .sensors.eos04_meta import eos04_field_map, check_eos04_geolocation
 from .sensors.ch2_meta import read_ch2_meta, check_ch2_geolocation, prepare_ch2_dem
+from .sensors.biomass_meta import read_biomass_meta, check_biomass_geolocation
 """ Importing preprocessing modules """
 from .preprocess import convert_T3_C3,convert_C3_T3, convert_S, clip, convert_C, convert_T
 from .preprocess.filters import filter_boxcar, filter_refined_lee
@@ -64,7 +65,7 @@ __all__ = [
     'import_eos04_l1', 'eos04_field_map', 'check_eos04_geolocation',
     'read_ch2_meta', 'check_ch2_geolocation', 'prepare_ch2_dem', 'check_dem_registration', 'fit_geometry_offsets', 'apply_geometry_offsets',
     'import_risat_l11','import_alos1_l11', 'import_s1_grd',
-    'import_biomass_l1a','import_biomass_l1b',
+    'import_biomass_l1a','import_biomass_l1b', 'read_biomass_meta', 'check_biomass_geolocation',
     'import_alos4_uwd_l11',
     #
     'signature_fp','pauli_rgb','rgb_dp','plot_h_alpha_fp','plot_h_a_alpha_fp','cluster_h_alpha_fp',

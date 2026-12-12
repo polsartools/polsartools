@@ -336,7 +336,8 @@ def geocode(in_dir, dem=None, spacing="auto", crs="auto", files=None, out_dir=No
         export_cog(out_dir, files=outs)
     if verbose:
         print(f"Geocoded {len(outs)} raster(s) -> {out_dir}")
-    result = {"out_dir": out_dir, "files": outs + extra_outs, "lut_dir": cdir, "grid": grid}
+    result = {"out_dir": out_dir, "files": outs + extra_outs, "lut_dir": cdir, "grid": grid,
+              "dem_source": {"path": dsrc.path, "vertical": dsrc.vertical, "label": dsrc.label}}
     if refine and dsrc.constant is None:
         result = _refine(result, in_dir_arg, in_dir, meta, files, call_args, geometry_offsets, refine,
                          refine_image, refine_min_ratio, refine_min_shift_px, extras, verbose)
@@ -396,7 +397,15 @@ def _refine(result, in_dir_arg, in_dir, meta, files, call_args, offsets0, refine
         "fitting timing / range offsets ...")
     kw = {k: v for k, v in call_args.items() if k in ("crs", "resampling", "geoid", "dem_vertical",
                                                        "tile_size", "batch_tiles", "max_workers")}
-    fit = fit_geometry_offsets(in_dir, call_args["dem"], image=img if os.path.isabs(img) else
+    dem_fit = call_args["dem"]
+    ds_ = result.get("dem_source") or {}
+    if isinstance(dem_fit, str) and not os.path.exists(dem_fit) and ds_.get("path") and os.path.isfile(ds_["path"]):
+        # "COP30"/"SRTM1"...: reuse the DEM the first pass downloaded (its bbox has a 0.1 deg margin)
+        # instead of downloading it again for every trial geocode of the fit
+        dem_fit = ds_["path"]
+        if kw.get("dem_vertical") is None:
+            kw["dem_vertical"] = ds_.get("vertical")
+    fit = fit_geometry_offsets(in_dir, dem_fit, image=img if os.path.isabs(img) else
                                os.path.join(in_dir, img), spacing=px, verbose=verbose,
                                geometry_offsets=offsets0, **kw)
     rep["fit"] = fit
@@ -408,6 +417,8 @@ def _refine(result, in_dir_arg, in_dir, meta, files, call_args, offsets0, refine
     log(f"Re-geocoding with time {offs[0]:+.4f} s, slant range {offs[1]:+.1f} m ...")
     ca = dict(call_args)
     ca.update(files=files, refine=False, geometry_offsets=offs)
+    if dem_fit is not call_args["dem"]:          # same downloaded DEM, no new download
+        ca.update(dem=dem_fit, dem_vertical=kw.get("dem_vertical"))
     res2 = geocode(in_dir_arg, **ca)
     result.clear()
     result.update(res2)

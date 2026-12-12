@@ -26,7 +26,10 @@ from osgeo import gdal, osr
 
 gdal.UseExceptions()
 
-DOWNLOADABLE = {"SRTM1": "ellipsoid", "SRTM3": "ellipsoid", "COP30": "geoid:egm2008", "COP90": "geoid:egm2008"}
+# Downloaded DEMs are kept in their native vertical datum (prepare_dem(..., apply_correction=False))
+# and the geoid is added once, by geocode. Letting prepare_dem convert as well applied it twice on
+# a BIOMASS run (COP30 heights 58 m too low -> a fitted +40 m slant-range "offset").
+DOWNLOADABLE = {"SRTM1": "geoid:egm96", "SRTM3": "geoid:egm96", "COP30": "geoid:egm2008", "COP90": "geoid:egm2008"}
 _TILE_EXT = ("*.tif", "*.tiff", "*.hgt", "*.dem", "*.img", "*.bil", "*.vrt")
 
 
@@ -58,10 +61,13 @@ def resolve_dem(dem, bbox, work_dir: str, body, dem_vertical: Optional[str] = No
         os.makedirs(work_dir, exist_ok=True)
         w, s, e, n = bbox
         tag = f"{dem.upper()}_{w:.3f}_{s:.3f}_{e:.3f}_{n:.3f}".replace("-", "m")
-        out = os.path.join(work_dir, f"dem_{tag}.tif")
+        # "_native" in the name: never reuse a cached file from before this change (it may be converted)
+        out = os.path.join(work_dir, f"dem_{tag}_native.tif")
         if not os.path.isfile(out):
+            kw = dict(dem_kwargs)
+            kw["apply_correction"] = False
             prepare_dem((w, s, e, n), out_path=out, dem_type=dem.upper(),
-                        hgt_dir=os.path.join(work_dir, "dem_tiles"), **dem_kwargs)
+                        hgt_dir=os.path.join(work_dir, "dem_tiles"), **kw)
         return DEMSource(path=out, vertical=dem_vertical or DOWNLOADABLE[dem.upper()], label=dem.upper())
     if isinstance(dem, str) or hasattr(dem, "__fspath__"):
         dem = str(dem)

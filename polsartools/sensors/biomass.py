@@ -169,6 +169,47 @@ def save_l1b(ref_ds, array, band_name, out_dir, common_metadata,
 
 
 
+
+def _l1a_amplitude_lut(in_dir, rows, cols, bsc="sigma0"):
+    """Amplitude scaling for L1a SCS: sqrt of the sigmaNought / gammaNought LUT, interpolated on
+    the LUT's own azimuth/slant-range time axes.
+
+    The LUTs are power ratios (sigmaNought = sin(local incidence) on the checked product) on a
+    grid that is wider than the image (it starts ~2100 lines before line 0), so they must be
+    placed by time and applied as sqrt(LUT) to the beta-nought amplitude."""
+    valid_options = ["sigma0", "gamma0"]
+    if bsc not in valid_options:
+        raise ValueError(f"Invalid bsc: '{bsc}'. Valid options are: {', '.join(valid_options)}")
+    var = "sigmaNought" if bsc == "sigma0" else "gammaNought"
+    try:
+        from polsartools.sensors.biomass_meta import biomass_lut_on_image
+        lut = biomass_lut_on_image(in_dir, var, "radiometry", rows=rows, cols=cols)
+    except Exception as e:
+        print(f"Warning: BIOMASS LUT could not be placed on its time axes ({e}); "
+              "stretching it over the image instead (approximate)")
+        lut_path = glob.glob(os.path.join(in_dir, "annotation", "*_lut.nc"))[0]
+        lut = resample_lut(lut_path, rows, cols, bsc)
+    return np.sqrt(np.clip(lut, 0, None)).astype(np.float32)
+
+
+def _write_biomass_meta(in_dir, out_dir, single_look, azlks, rglks, rows, cols, step):
+    """Orbit + radar timing from the annotation / orbit / LUT files -> polsartools.json, so the
+    outputs can be terrain-corrected with pst.geocode. Never blocks the import."""
+    try:
+        from polsartools.meta.history import propagate
+        from polsartools.sensors.biomass_meta import read_biomass_meta
+        meta, aux = read_biomass_meta(in_dir, n_lines=rows, n_pixels=cols)
+        outs = sorted(os.path.join(out_dir, f) for f in os.listdir(out_dir) if f.endswith(('.tif', '.bin')))
+        effect = None if single_look else {"kind": "multilook", "azlks": int(azlks or 1), "rglks": int(rglks or 1)}
+        propagate([os.path.join(in_dir, meta["source"]["files"]["annotation"])], outs, effect=effect, step=step,
+                  meta_override=meta, aux_override=aux)
+        for n in meta["source"]["notes"]:
+            print("BIOMASS geometry:", n)
+    except Exception as e:
+        print(f"Warning: BIOMASS geometry metadata not written ({e}); "
+              "pst.geocode will fall back to GCP/geolocation warp")
+
+
 @time_it
 def import_biomass_l1a(in_dir,mat='T3',
            azlks=8,rglks=2,fmt='tif',
@@ -231,9 +272,14 @@ def import_biomass_l1a(in_dir,mat='T3',
         - 'sigma0' : Uses `sigmaNought` LUT for scaling.
         - 'gamma0' : Uses `gammaNought` LUT for scaling.
 
+        The LUT is a power ratio on its own azimuth/slant-range time grid; the amplitude is
+        multiplied by sqrt(LUT) after placing the LUT by time.
+
     out_dir : str or None, optional (default=None)
         Directory to save output files. If None, a folder named after the matrix type will be created
         in the same location as the input file.
+        A ``polsartools.json`` with orbit and radar timing is written next to the outputs, so they
+        can be terrain-corrected with ``pst.geocode(out_folder, dem=...)``.
         
     recip : bool, optional (default=False)
         If True, scattering matrix reciprocal symmetry is applied, i.e, S_HV = S_VH.
@@ -294,10 +340,8 @@ def import_biomass_l1a(in_dir,mat='T3',
     s12_data = None
     s21_data = None
 
-    firstAbs = dataAbsSet.GetRasterBand(1).ReadAsArray()
-    rows, cols = firstAbs.shape
-    lut_g0 = resample_lut(lut_path, rows, cols, bsc)
-    del firstAbs
+    rows, cols = dataAbsSet.RasterYSize, dataAbsSet.RasterXSize
+    lut_g0 = _l1a_amplitude_lut(in_dir, rows, cols, bsc)
 
     for idx in range(1, bands + 1):
         bandAbs = dataAbsSet.GetRasterBand(idx).ReadAsArray()
@@ -371,6 +415,14 @@ def import_biomass_l1a(in_dir,mat='T3',
                 shutil.rmtree(temp_dir)
             except Exception as e:
                 print(f"Warning: Could not delete temporary directory {temp_dir}: {e}")
+
+    # --- geometry metadata (polsartools.json) for pst.geocode ---
+    if geocode:
+        print("Note: geocode=True warped the outputs with GCPs; no radar geometry is written. "
+              "Use geocode=False and pst.geocode(...) for DEM + orbit terrain correction.")
+    else:
+        _write_biomass_meta(in_dir, final_out_dir, mat in ['S2', 'Sxy'], azlks, rglks, rows, cols,
+                            'import_biomass_l1a')
 
 
 @time_it
