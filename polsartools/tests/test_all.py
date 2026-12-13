@@ -12,7 +12,9 @@ def test_geocoding_processing(verbose=False, silent=True):
     here = [os.path.join(d, "test_geocoding.py"), os.path.join(d, "test_eos04_geocoding.py"),
             os.path.join(d, "test_ch2_geocoding.py"), os.path.join(d, "test_biomass_geocoding.py"),
             os.path.join(d, "test_alos_ceos_geocoding.py"),
-            os.path.join(d, "test_risat_geocoding.py")]
+            os.path.join(d, "test_risat_geocoding.py"),
+            os.path.join(d, "test_s1_geocoding.py"),
+            os.path.join(d, "test_s1_grd_geocoding.py")]
     rc = pytest.main(here + ["-q"] + (["-p", "no:warnings"] if silent else []))
     assert rc == 0, f"geocoding tests failed (pytest exit code {rc})"
 

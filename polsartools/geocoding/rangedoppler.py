@@ -146,7 +146,7 @@ def geo2rdr(geom: SARGeometry, lat, lon, hgt):
                    0.5 * geom.wavelength, geom.doppler_t0, np.asarray(dop, np.float64),
                    out["t"], out["R"], out["le"], out["ln"], out["lu"], out["look"], out["gang"], ok)
     line = geom.time_to_line(out["t"])
-    pixel = geom.range_to_pixel(out["R"])
+    pixel = geom.range_to_pixel(out["R"], line)
     valid = (ok == 1) & (line >= -0.5) & (line <= geom.n_lines - 0.5) \
         & (pixel >= -0.5) & (pixel <= geom.n_pixels - 0.5)
     out.update(line=line, pixel=pixel, valid=valid)
@@ -178,7 +178,7 @@ def _rdr2geo_zd(geom: SARGeometry, line, pixel, height=0.0, n_iter: int = 6):
                                               np.asarray(height, float))
     shape = line.shape
     t = geom.line_to_time(line.ravel())
-    R = geom.pixel_to_range(pixel.ravel())
+    R = geom.pixel_to_range(pixel.ravel(), line.ravel())
     h_t = height.ravel().copy()
     S, V, _ = geom.orbit.interpolate(t)
     vhat = V / np.linalg.norm(V, axis=1, keepdims=True)
