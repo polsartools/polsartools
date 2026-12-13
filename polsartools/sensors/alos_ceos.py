@@ -101,6 +101,41 @@ def ceos_records(path, max_records=64):
     return out
 
 
+_E = re.compile(rb"[-+]?\d\.\d+E[-+]\d\d")
+
+
+def leader_geo_poly(path):
+    """PALSAR-1 L1.1 leader, last facility-related record (no. 11): JAXA's image -> geographic
+    conversion. lat, lon = sum a_ij (pixel - P0)^(4-i) (line - L0)^(4-j), i, j = 0..4 (25 coefficients
+    each), then the origin (P0, L0). Its length field says 1024 bytes but it runs to the end of the
+    file (5000 bytes). None if absent (PALSAR-2/3 carry corner coordinates in the IMG records)."""
+    recs = ceos_records(path)
+    fac = [r for r in recs if r[2][1] == 200]
+    if not fac:
+        return None
+    with open(path, "rb") as fp:
+        fp.seek(fac[-1][0])
+        raw = fp.read(8192)
+    nums = [float(x) for x in _E.findall(raw)]
+    if len(nums) < 52 or not (-90 <= nums[24] <= 90 and -180 <= nums[49] <= 360):
+        return None
+    a, b = np.array(nums[:25]), np.array(nums[25:50])
+    return {"lat": a, "lon": b, "pixel0": nums[50], "line0": nums[51]}
+
+
+def geo_poly_eval(poly, line, pixel):
+    p = np.asarray(pixel, float) - poly["pixel0"]
+    q = np.asarray(line, float) - poly["line0"]
+    lat = np.zeros(np.broadcast(p, q).shape)
+    lon = np.zeros_like(lat)
+    for i in range(5):
+        for j in range(5):
+            m = p ** (4 - i) * q ** (4 - j)
+            lat += poly["lat"][i * 5 + j] * m
+            lon += poly["lon"][i * 5 + j] * m
+    return lat, lon
+
+
 # ----------------------------------------------------------------------------- files
 _IMG_RE = re.compile(r"^IMG-(HH|HV|VH|VV)-(.+?)(?:-F(\d+))?$")
 
@@ -333,7 +368,8 @@ def read_alos_ceos_meta(in_dir, swath=None, pol=None, files=None, cal_offset_db=
     dt = tim["dt"]
     if not np.isfinite(tim["resid_max_s"]):
         notes.append("line interval = 1/PRF (only the header of the IMG file was available)")
-    elif tim["resid_max_s"] > 0.25 * dt:
+    elif tim["resid_max_s"] > max(0.25 * dt, 6e-4 if tim["time_resolution"] == "ms" else 0.0):
+        # PALSAR-1 tags are whole milliseconds: up to 0.5 ms is rounding
         notes.append(f"CHECK: record times deviate from a straight line by {tim['resid_max_s'] * 1e3:.3f} ms")
 
     near_int = p0["slant_range_first_m"]
@@ -359,6 +395,15 @@ def read_alos_ceos_meta(in_dir, swath=None, pol=None, files=None, cal_offset_db=
             for j, px in enumerate((0, (npx - 1) / 2, npx - 1)):
                 tp.append((k, px, p["lat"][j], p["lon"][j], 0.0))
     tp = np.array(tp) if tp else None
+    tp_source = "JAXA record corner coordinates (first/mid/last pixel, h = 0)"
+    span_rec = (np.ptp(tp[:, 0]) / max(nl - 1, 1)) if tp is not None else 0.0
+    if tp is None or span_rec <= 0.5:
+        poly = leader_geo_poly(files["led"])
+        if poly is not None:       # PALSAR-1: no coordinates in the records, a polynomial in the leader
+            L, P = np.meshgrid(np.linspace(0, nl - 1, 17), np.linspace(0, npx - 1, 5), indexing="ij")
+            la, lo = geo_poly_eval(poly, L, P)
+            tp = np.stack([L.ravel(), P.ravel(), la.ravel(), lo.ravel(), np.zeros(L.size)], 1)
+            tp_source = "JAXA leader geolocation polynomial (facility record 11, h = 0)"
     side = "right"
     if tp is not None:
         side = _look_side(orbit, t0, tp[0, 2], tp[0, 3])
@@ -373,19 +418,43 @@ def read_alos_ceos_meta(in_dir, swath=None, pol=None, files=None, cal_offset_db=
         # (h = 0), fitted linearly against the record index. On the real WBD scene the record time
         # tags advance at the radar PRI (multiples of 64 ns) while the image lines are spaced by
         # 1/PRF (PRF field): up to 70 ppm, i.e. up to 10 lines at the end of a sub-swath.
-        o = geo2rdr(geom, tp[:, 2:3].T, tp[:, 3:4].T, tp[:, 4:5].T)
-        tz = t0 + o["line"][0] * dt
-        k = tp[:, 0]
-        ok = np.isfinite(tz)
-        span = (k[ok].max() - k[ok].min()) / max(nl - 1, 1) if ok.any() else 0.0
-        if ok.sum() >= 6 and span > 0.5:
+        def corner_fit(g):
+            o = geo2rdr(g, tp[:, 2:3].T, tp[:, 3:4].T, tp[:, 4:5].T)
+            tz = t0 + o["line"][0] * dt
+            k = tp[:, 0]
+            ok = np.isfinite(tz)
+            span = (k[ok].max() - k[ok].min()) / max(nl - 1, 1) if ok.any() else 0.0
+            if ok.sum() < 6 or span <= 0.5:
+                return None
             A = np.stack([np.ones(ok.sum()), k[ok]], 1)
             (a, b), *_ = np.linalg.lstsq(A, tz[ok], rcond=None)
-            rms = float(np.sqrt(np.mean((A @ [a, b] - tz[ok]) ** 2)) / b)
+            return a, b, float(np.sqrt(np.mean((A @ [a, b] - tz[ok]) ** 2)) / b)
+
+        fit = corner_fit(geom)
+        dop_info = None
+        fdc0, fdc1 = led.get("doppler_const_hz", np.nan), led.get("doppler_linear", np.nan)
+        if fit is not None and fit[2] > 0.25 and np.isfinite(fdc0) and np.isfinite(fdc1) and fdc0 != 0:
+            # PALSAR-1 L1.1 is focused to the Doppler centroid, not to zero Doppler. The leader's
+            # cross-track Doppler terms: f = c0 + c1 * (2 (R - R_near) / 1 km), i.e. per km of two-way
+            # range. Fitting c1 to JAXA's geolocation gave 2.0x the leader value per km of slant range
+            # to 1 % on an FBD and a PLR scene; the fit then drops from 1.6-6 lines rms to 0.02.
+            gd = SARGeometry(orbit, t0, dt, near, dr, nl, npx, wl, side, True, body=EARTH,
+                             doppler_t0=2 * near / C, doppler_coeffs=np.array([fdc0, fdc1 * 1e-3 * C]))
+            fd = corner_fit(gd)
+            if fd is not None and fd[2] < 0.5 * fit[2]:
+                notes.append(f"Doppler-centroid geometry (leader Doppler {fdc0:.1f} Hz {fdc1:+.4f} Hz/km of 2R): "
+                             f"corner fit {fit[2]:.2f} -> {fd[2]:.2f} line rms")
+                dop_info = {"const_hz": fdc0, "linear_hz_per_km": fdc1, "zero_doppler_rms_line": fit[2]}
+                timing_info["doppler"] = dop_info
+                geom, fit = gd, fd
+        if fit is not None:
+            a, b, rms = fit
             timing_info.update(t0_corners=float(a), dt_corners=float(b), corners_rms_line=rms,
                                corners_vs_prf_ppm=(b * tim["prf_hz"] - 1) * 1e6)
             if timing in ("auto", "corners") and (rms < 0.25 or timing == "corners"):
-                t0, dt, used = float(a), float(b), "JAXA corner coordinates (zero-Doppler, h=0)"
+                t0, dt, used = float(a), float(b), (("JAXA corner coordinates (" if tp_source.startswith("JAXA record")
+                                                     else "JAXA leader geolocation polynomial (")
+                                                    + ("leader Doppler" if dop_info else "zero-Doppler") + ", h=0)")
             elif timing == "auto":
                 notes.append(f"CHECK: corner coordinates do not fit one line timing (rms {rms:.2f} line); "
                              "using the record times")
@@ -397,7 +466,8 @@ def read_alos_ceos_meta(in_dir, swath=None, pol=None, files=None, cal_offset_db=
             dt, used = 1.0 / tim["prf_hz"], "1/PRF"
         elif timing == "records":
             t0, dt, used = t_rec, dt_rec, "record times"
-        geom = SARGeometry(orbit, t0, dt, near, dr, nl, npx, wl, side, True, body=EARTH)
+        geom = SARGeometry(orbit, t0, dt, near, dr, nl, npx, wl, side, True, body=EARTH,
+                           doppler_t0=geom.doppler_t0, doppler_coeffs=geom.doppler_coeffs)
         o = geo2rdr(geom, tp[:, 2:3].T, tp[:, 3:4].T, tp[:, 4:5].T)
         dl = o["line"][0] - tp[:, 0]
         dp = o["pixel"][0] - tp[:, 1]
@@ -409,10 +479,12 @@ def read_alos_ceos_meta(in_dir, swath=None, pol=None, files=None, cal_offset_db=
             R_far = np.median(o["R"][0][far])
             dr_c = (R_far - near) / (npx - 1)
             chk["range_spacing_from_corners"] = float(dr_c)
-            if abs(dr_c / dr - 1) > 2e-4:
+            from_records = tp_source.startswith("JAXA record")
+            if abs(dr_c / dr - 1) > (2e-4 if from_records else 1e-3):
                 notes.append(f"CHECK: range spacing from corner coordinates {dr_c:.5f} m differs from "
-                             f"c/(2 fs) = {dr:.5f} m; using the corner value")
-                geom.range_pixel_spacing = dr = float(dr_c)
+                             f"c/(2 fs) = {dr:.5f} m" + ("; using the corner value" if from_records else ""))
+                if from_records:      # the leader polynomial is only a fit: never override the spacing
+                    geom.range_pixel_spacing = dr = float(dr_c)
         if chk["line_maxabs"] > 0.5:
             notes.append(f"CHECK: JAXA corner coordinates are up to {chk['line_maxabs']:.2f} lines off the "
                          f"zero-Doppler plane with the {used} timing")
@@ -439,7 +511,8 @@ def read_alos_ceos_meta(in_dir, swath=None, pol=None, files=None, cal_offset_db=
         "dt_vs_prf_ppm": (geom.line_time_interval * tim["prf_hz"] - 1) * 1e6, "timing": timing_info,
         "incidence_near_deg": inc(near), "incidence_far_deg": inc(near + (npx - 1) * dr),
         "swath": int(swath), "scan_id": int(p0["scan_id"]),
-        "geometry_note": "zero-Doppler slant range (JAXA corner coordinates checked against the orbit)",
+        "geometry_note": ("Doppler-centroid" if geom.doppler_coeffs is not None else "zero-Doppler") +
+                         " slant range (JAXA geolocation checked against the orbit)",
     })
     meta["source"] = {
         "sensor": meta["source"]["sensor"], "platform": led["platform"], "scene": files["scene"],
@@ -454,7 +527,7 @@ def read_alos_ceos_meta(in_dir, swath=None, pol=None, files=None, cal_offset_db=
                            "nesz_db": (led.get("data_quality") or {}).get("nesz_db")}
     meta["geolocation"] = {"tie_points": "aux:tie_points" if tp is not None else None,
                            "tie_point_columns": ["line", "pixel", "lat", "lon", "height"],
-                           "tie_point_note": "JAXA record corner coordinates (first/mid/last pixel, h = 0)"}
+                           "tie_point_note": tp_source}
     if verbose:
         for n in notes:
             print(f"ALOS CEOS F{swath}:", n)
@@ -789,8 +862,10 @@ def check_alos_ceos(in_dir, out_json=None, n_cal_lines=2048, verbose=True):
     # verdicts
     v = []
     zd = [s["timing"].get("corners_rms_line", np.nan) for s in rep["swaths"]]
-    v.append(("zero-Doppler: JAXA corner coordinates fit one zero-Doppler line timing", bool(np.nanmax(zd) < 0.25),
-              f"max rms {np.nanmax(zd):.3f} line"))
+    dop = any("doppler" in s["timing"] for s in rep["swaths"])
+    v.append(((f"Doppler-centroid geometry (leader Doppler): JAXA geolocation fits one line timing" if dop else
+               "zero-Doppler: JAXA corner coordinates fit one zero-Doppler line timing"),
+              bool(np.nanmax(zd) < (0.5 if dop else 0.25)), f"max rms {np.nanmax(zd):.3f} line"))
     cp = [s["timing"].get("corners_vs_prf_ppm", np.nan) for s in rep["swaths"]]
     # slope precision of the corner fit: ~rms / n_lines (corner coordinates are given to 1e-6 deg)
     tol = [max(2.0, 4e6 * s["timing"].get("corners_rms_line", np.nan) / s["n_lines"]) for s in rep["swaths"]]

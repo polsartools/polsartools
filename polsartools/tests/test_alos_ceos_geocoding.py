@@ -305,3 +305,42 @@ def test_alos4_uwd_hbq_import_and_geocode(tmp_path, mode):
         assert m.sum() > 2000
         assert abs(10 * np.log10(a[m].sum() / (k * truth[m].sum()))) < 0.05, band
         assert np.corrcoef(a[m], k * truth[m])[0, 1] > 0.9, band
+
+
+@pytest.mark.parametrize("mode", ["PLR", "FBD"])
+def test_alos1_doppler_centroid_import_and_geocode(tmp_path, mode):
+    """ALOS-1 PALSAR L1.1: Doppler-centroid focused (leader Doppler, linear term per km of 2R),
+    412-byte prefix with ms times and no corner coordinates (leader geolocation polynomial).
+    The new streaming reader + pst.geocode over a hill DEM must match the truth; zero-Doppler would
+    put the image ~1 km off along track."""
+    import polsartools as pst
+    from polsartools.sensors.alos_ceos import check_alos_ceos, read_alos_ceos_meta
+    d = str(tmp_path / mode)
+    scene = f"ALPSRP999999999-{'P' if mode == 'PLR' else 'H'}1.1__A"
+    pols = ("HH", "HV", "VH", "VV") if mode == "PLR" else ("HH", "HV")
+    make_alos2_scansar(d, swaths=[(0, 732300.0, 320, 1930.502, 0.0, 600)], height=hill, scene=scene, pols=pols,
+                       stripmap=True, cal_offset_db=-32.0, alos1=True, doppler=(95.0, 0.012))
+    meta, aux = read_alos_ceos_meta(d)
+    rg = meta["radar_grid"]
+    assert rg["doppler"] is not None and abs(rg["doppler"]["coeffs"][0] - 95.0) < 1e-6
+    assert "polynomial" in meta["geolocation"]["tie_point_note"]
+    assert rg["timing"]["corners_rms_line"] < 0.05 and rg["timing"]["doppler"]["zero_doppler_rms_line"] > 0.05
+    rep = check_alos_ceos(d, verbose=False)
+    assert all(v["ok"] for v in rep["verdicts"][:3])
+    dem = write_dem(str(tmp_path / "dem.tif"), hill)
+    pst.import_alos1_l11(d, azlks=4, rglks=2)
+    out = os.path.join(d, "T3" if mode == "PLR" else "C2")
+    meta = pst.read_meta(out)[0]
+    assert meta["geometry_status"] == "full" and meta["radar_grid"]["doppler"] is not None
+    g = pst.geocode(out, dem=dem, dem_vertical="ellipsoid", spacing=10, refine=False, extras=(),
+                    verbose=False, max_workers=1)
+    if mode == "PLR":
+        bands = {"T11.tif": abs(1 + 0.8 * np.exp(0.2j)) ** 2 / 2, "T22.tif": abs(1 - 0.8 * np.exp(0.2j)) ** 2 / 2}
+    else:
+        bands = {"C11.tif": 1.0, "C22.tif": 0.09}
+    for band, k in bands.items():
+        a, truth = _truth_on(os.path.join(g["out_dir"], band))
+        m = np.isfinite(a) & (truth > 0.03)
+        assert m.sum() > 2000, band
+        assert abs(10 * np.log10(a[m].sum() / (k * truth[m].sum()))) < 0.05, band
+        assert np.corrcoef(a[m], k * truth[m])[0, 1] > 0.9, band

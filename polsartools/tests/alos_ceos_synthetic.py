@@ -79,7 +79,8 @@ SWATHS = [  # (id, near range, n_pixels, prf, start offset s, n_lines)
 ]
 
 
-def write_leader(path, t_sv, sv):
+def write_leader(path, t_sv, sv, doppler=None, geo_poly=None):
+    """doppler: (c0 Hz, c1 Hz/km of 2R) in the dataset summary; geo_poly: PALSAR-1 facility record 11."""
     recs = []
     fd = _rec(1, 11, 192, 18, 18, 720)
     _put(fd, 17, 28, "CEOS-SAR", right=False)
@@ -99,6 +100,9 @@ def write_leader(path, t_sv, sv):
     _put(ds, 1535, 1550, "DESCEND")
     _put(ds, 1687, 1702, "3.0140454")
     _put(ds, 1703, 1718, f"{DR:.7f}")
+    if doppler is not None:
+        _put(ds, 1735, 1750, f"{doppler[0]:.7f}")
+        _put(ds, 1751, 1766, f"{doppler[1]:.7f}")
     recs.append(ds)
     pp = _rec(3, 18, 30, 18, 20, 387 - 1 + 132 * len(t_sv) + 100)
     _put(pp, 141, 144, len(t_sv))
@@ -124,12 +128,19 @@ def write_leader(path, t_sv, sv):
     dq = _rec(6, 18, 60, 18, 20, 400)
     _put(dq, 95, 110, "-29.2000000")
     recs.append(dq)
+    if geo_poly is not None:            # PALSAR-1: length field 1024, actual 5000 bytes to the end of file
+        fr = _rec(7, 18, 200, 18, 70, 1024)
+        body = " " * 400 + "".join(f"{v:20.10E}" for v in
+                                   list(geo_poly["lat"]) + list(geo_poly["lon"]) + [geo_poly["pixel0"], geo_poly["line0"]])
+        fr = bytearray(bytes(fr[:12]) + body.encode("ascii").ljust(5000 - 12))
+        recs.append(fr)
     with open(path, "wb") as f:
         for r in recs:
             f.write(bytes(r))
 
 
-def write_img(path, nl, npx, prf, t0, near, lat, lon, data, swath, pol, tag_ppm=0.0, prefix=544, range_cm=False):
+def write_img(path, nl, npx, prf, t0, near, lat, lon, data, swath, pol, tag_ppm=0.0, prefix=544, range_cm=False,
+              alos1=False):
     """prefix 544 (PALSAR-2) or 800 (PALSAR-3); range_cm: integer slant range in cm (PALSAR-3)."""
     reclen = prefix + 8 * npx
     fd = _rec(1, 50, 192, 18, 18, 720)
@@ -163,11 +174,15 @@ def write_img(path, nl, npx, prf, t0, near, lat, lon, data, swath, pol, tag_ppm=
             struct.pack_into(">hh", p, 48, 2, 0)
             struct.pack_into(">hh", p, 52, tx, rx)
             struct.pack_into(">ii", p, 56, int(round(prf * 1000)), swath)
-            struct.pack_into(">q", p, 84, us)
-            struct.pack_into(">ii", p, 116, int(round(near * 100)) if range_cm else int(near),
-                             int(round(near / (C / 2) * 1e9)))
+            if alos1:            # PALSAR-1: milliseconds only, integer metres, no window position
+                struct.pack_into(">iii", p, 36, DATE[0], DOY, int(np.floor(t * 1e3)))
+                struct.pack_into(">i", p, 116, int(near))
+            else:
+                struct.pack_into(">q", p, 84, us)
+                struct.pack_into(">ii", p, 116, int(round(near * 100)) if range_cm else int(near),
+                                 int(round(near / (C / 2) * 1e9)))
             mid = (npx - 1) // 2
-            for j, c in enumerate((0, mid, npx - 1)):
+            for j, c in enumerate(() if lat is None else (0, mid, npx - 1)):
                 struct.pack_into(">i", p, 192 + 4 * j, int(round(lat[k, c] * 1e6)))
                 struct.pack_into(">i", p, 204 + 4 * j, int(round(lon[k, c] * 1e6)))
             row = np.empty(2 * npx, ">f4")
@@ -175,6 +190,21 @@ def write_img(path, nl, npx, prf, t0, near, lat, lon, data, swath, pol, tag_ppm=
             row[1::2] = data[k].imag
             f.write(bytes(p))
             f.write(row.tobytes())
+
+
+def _fit_geo_poly(lat, lon):
+    """25-term (pixel, line) polynomial of the PALSAR-1 leader, fitted to the h = 0 grid."""
+    nl, npx = lat.shape
+    P0, L0 = (npx - 1) / 2.0, (nl - 1) / 2.0
+    L, P = np.meshgrid(np.arange(0, nl, 4), np.arange(0, npx, 4), indexing="ij")
+    p, q = (P.ravel() - P0) / npx, (L.ravel() - L0) / nl
+    M = np.stack([p ** (4 - i) * q ** (4 - j) for i in range(5) for j in range(5)], 1)
+    scale = np.array([npx ** (4 - i) * nl ** (4 - j) for i in range(5) for j in range(5)], float)
+    out = {"pixel0": P0, "line0": L0}
+    for k, a in (("lat", lat), ("lon", lon)):
+        c, *_ = np.linalg.lstsq(M, a[L.ravel(), P.ravel()], rcond=None)
+        out[k] = c / scale
+    return out
 
 
 HILL_C = (23.585, 89.615)   # inside the default sub-swaths
@@ -204,7 +234,8 @@ def write_dem(path, fn, bounds=(LON_C - 0.15, LAT_C - 0.02, LON_C + 0.15, LAT_C 
 
 
 def make_alos2_scansar(out_dir, swaths=SWATHS, gains_db=None, zero_lines=None, height=0.0, tag_ppm=None,
-                       scene=SCENE, pols=("HH", "HV"), stripmap=False, cal_offset_db=0.0, alos4=False):
+                       scene=SCENE, pols=("HH", "HV"), stripmap=False, cal_offset_db=0.0, alos4=False,
+                       alos1=False, doppler=None):
     """Write the product; returns dict with the truth function and the per-swath geometry.
 
     height: constant ellipsoidal height, or a callable (lat, lon) -> height (terrain).
@@ -212,14 +243,18 @@ def make_alos2_scansar(out_dir, swaths=SWATHS, gains_db=None, zero_lines=None, h
     (radar PRI vs the PRF field) while the image lines and corner coordinates follow 1/PRF.
     stripmap: one IMG per polarisation without the -F<n> suffix (FBD/HBQ layout); the swath ids
     are written as 0. cal_offset_db: DN scaled with CF + offset (-32 for the stripmap formula).
-    pols: any of HH, HV, VH, VV; HV = VH = 0.3 e^{0.7i} HH, VV = 0.8 e^{0.2i} HH."""
+    pols: any of HH, HV, VH, VV; HV = VH = 0.3 e^{0.7i} HH, VV = 0.8 e^{0.2i} HH.
+    alos1: PALSAR-1 layout (412-byte prefix, ms times, no corner coordinates in the records, the
+    leader's geolocation polynomial instead). doppler: (c0 Hz, c1 Hz per km of 2R): the image is
+    focused to that Doppler centroid (PALSAR-1 L1.1) and the leader carries the terms."""
     from polsartools.geocoding.body import EARTH
     from polsartools.geocoding.geometry import SARGeometry
     from polsartools.geocoding.orbit import Orbit
     from polsartools.geocoding.rangedoppler import rdr2geo
     os.makedirs(out_dir, exist_ok=True)
     t_sv, sv = orbit_vectors()
-    write_leader(os.path.join(out_dir, f"LED-{scene}"), t_sv, sv)
+    led_path = os.path.join(out_dir, f"LED-{scene}")
+    write_leader(led_path, t_sv, sv, doppler=doppler)
     for name in ("VOL", "TRL"):
         with open(os.path.join(out_dir, f"{name}-{scene}"), "wb") as f:
             f.write(bytes(_rec(1, 192, 192, 18, 18, 360)))
@@ -231,7 +266,9 @@ def make_alos2_scansar(out_dir, swaths=SWATHS, gains_db=None, zero_lines=None, h
     t_c = 21650.0
     for sid, near, npx, prf, toff, nl in swaths:
         t0 = t_c - 0.5 * nl / prf + toff
-        geom = SARGeometry(orbit, t0, 1.0 / prf, near, DR, nl, npx, WAVELENGTH, "right")
+        dop = {} if doppler is None else {"doppler_t0": 2 * near / C,
+                                          "doppler_coeffs": np.array([doppler[0], doppler[1] * 1e-3 * C])}
+        geom = SARGeometry(orbit, t0, 1.0 / prf, near, DR, nl, npx, WAVELENGTH, "right", **dop)
         L, P = np.meshgrid(np.arange(nl), np.arange(npx), indexing="ij")
         if callable(height):
             h = np.zeros(L.shape)
@@ -250,9 +287,11 @@ def make_alos2_scansar(out_dir, swaths=SWATHS, gains_db=None, zero_lines=None, h
             for z in zero_lines.get(sid, ()):
                 d[z] = 0
             name = f"IMG-{pol}-{scene}" + ("" if stripmap else f"-F{sid}")
-            write_img(os.path.join(out_dir, name), nl, npx, prf, t0, near, lat_e, lon_e, d,
-                      0 if stripmap else sid, pol, (tag_ppm or {}).get(sid, 0.0),
-                      prefix=800 if alos4 else 544, range_cm=alos4)
+            write_img(os.path.join(out_dir, name), nl, npx, prf, t0, near, None if alos1 else lat_e,
+                      None if alos1 else lon_e, d, 0 if stripmap else sid, pol, (tag_ppm or {}).get(sid, 0.0),
+                      prefix=800 if alos4 else (412 if alos1 else 544), range_cm=alos4, alos1=alos1)
+        if alos1:
+            write_leader(led_path, t_sv, sv, doppler=doppler, geo_poly=_fit_geo_poly(lat_e, lon_e))
         info["swaths"][sid] = {"t0": t0, "prf": prf, "near": near, "npx": npx, "nl": nl}
     info["pattern"] = pattern
     return info

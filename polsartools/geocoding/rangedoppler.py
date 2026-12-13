@@ -154,7 +154,26 @@ def geo2rdr(geom: SARGeometry, lat, lon, hgt):
 
 
 def rdr2geo(geom: SARGeometry, line, pixel, height=0.0, n_iter: int = 6):
-    """Radar (line, pixel, height above body) -> (lat, lon, h). Zero-Doppler plane."""
+    """Radar (line, pixel, height above body) -> (lat, lon, h). Zero-Doppler plane, or the
+    Doppler cone when geom has a Doppler polynomial (solved by shifting the azimuth time until
+    geo2rdr returns the requested line)."""
+    if geom.doppler_coeffs is None:
+        return _rdr2geo_zd(geom, line, pixel, height, n_iter)
+    line, pixel, height = np.broadcast_arrays(np.asarray(line, float), np.asarray(pixel, float),
+                                              np.asarray(height, float))
+    shift = np.zeros(line.shape)
+    for _ in range(4):
+        lat, lon, h = _rdr2geo_zd(geom, line + shift, pixel, height, n_iter)
+        o = geo2rdr(geom, lat, lon, h)
+        d = np.asarray(o["line"], float).reshape(line.shape) - line
+        d = np.where(np.isfinite(d), d, 0.0)
+        shift -= d
+        if np.max(np.abs(d)) < 1e-3:
+            break
+    return lat, lon, h
+
+
+def _rdr2geo_zd(geom: SARGeometry, line, pixel, height=0.0, n_iter: int = 6):
     line, pixel, height = np.broadcast_arrays(np.asarray(line, float), np.asarray(pixel, float),
                                               np.asarray(height, float))
     shape = line.shape
