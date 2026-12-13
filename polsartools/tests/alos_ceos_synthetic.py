@@ -202,21 +202,25 @@ def write_dem(path, fn, bounds=(LON_C - 0.15, LAT_C - 0.02, LON_C + 0.15, LAT_C 
     return path
 
 
-def make_alos2_scansar(out_dir, swaths=SWATHS, gains_db=None, zero_lines=None, height=0.0, tag_ppm=None):
+def make_alos2_scansar(out_dir, swaths=SWATHS, gains_db=None, zero_lines=None, height=0.0, tag_ppm=None,
+                       scene=SCENE, pols=("HH", "HV"), stripmap=False, cal_offset_db=0.0):
     """Write the product; returns dict with the truth function and the per-swath geometry.
 
     height: constant ellipsoidal height, or a callable (lat, lon) -> height (terrain).
     tag_ppm: {swath: ppm} record time tags advancing at (1 + ppm 1e-6) / PRF, as on the real WBD scene
-    (radar PRI vs the PRF field) while the image lines and corner coordinates follow 1/PRF."""
+    (radar PRI vs the PRF field) while the image lines and corner coordinates follow 1/PRF.
+    stripmap: one IMG per polarisation without the -F<n> suffix (FBD/HBQ layout); the swath ids
+    are written as 0. cal_offset_db: DN scaled with CF + offset (-32 for the stripmap formula).
+    pols: any of HH, HV, VH, VV; HV = VH = 0.3 e^{0.7i} HH, VV = 0.8 e^{0.2i} HH."""
     from polsartools.geocoding.body import EARTH
     from polsartools.geocoding.geometry import SARGeometry
     from polsartools.geocoding.orbit import Orbit
     from polsartools.geocoding.rangedoppler import rdr2geo
     os.makedirs(out_dir, exist_ok=True)
     t_sv, sv = orbit_vectors()
-    write_leader(os.path.join(out_dir, f"LED-{SCENE}"), t_sv, sv)
+    write_leader(os.path.join(out_dir, f"LED-{scene}"), t_sv, sv)
     for name in ("VOL", "TRL"):
-        with open(os.path.join(out_dir, f"{name}-{SCENE}"), "wb") as f:
+        with open(os.path.join(out_dir, f"{name}-{scene}"), "wb") as f:
             f.write(bytes(_rec(1, 192, 192, 18, 18, 360)))
     orbit = Orbit(np.datetime64("2025-03-27", "ns"), t_sv, sv[:, :3], sv[:, 3:])
     gains_db = gains_db or {}
@@ -237,16 +241,16 @@ def make_alos2_scansar(out_dir, swaths=SWATHS, gains_db=None, zero_lines=None, h
             lat, lon, _ = rdr2geo(geom, L, P, height)
         lat_e, lon_e = (lat, lon) if not callable(height) and height == 0 else rdr2geo(geom, L, P, 0.0)[:2]
         sig = pattern(lat, lon) * 10 ** (gains_db.get(sid, 0.0) / 10)
-        amp = np.sqrt(sig / 10 ** (CF_DB / 10))
+        amp = np.sqrt(sig / 10 ** ((CF_DB + cal_offset_db) / 10))
         ph = rng.uniform(-np.pi, np.pi, amp.shape)
-        hh = (amp * np.exp(1j * ph)).astype(np.complex64)
-        hv = (0.3 * amp * np.exp(1j * (ph + 0.7))).astype(np.complex64)
-        for z in zero_lines.get(sid, ()):
-            hh[z] = 0
-            hv[z] = 0
-        for pol, d in (("HH", hh), ("HV", hv)):
-            write_img(os.path.join(out_dir, f"IMG-{pol}-{SCENE}-F{sid}"), nl, npx, prf, t0, near, lat_e, lon_e, d,
-                      sid, pol, (tag_ppm or {}).get(sid, 0.0))
+        k_pol = {"HH": 1.0, "HV": 0.3 * np.exp(0.7j), "VH": 0.3 * np.exp(0.7j), "VV": 0.8 * np.exp(0.2j)}
+        for pol in pols:
+            d = (k_pol[pol] * amp * np.exp(1j * ph)).astype(np.complex64)
+            for z in zero_lines.get(sid, ()):
+                d[z] = 0
+            name = f"IMG-{pol}-{scene}" + ("" if stripmap else f"-F{sid}")
+            write_img(os.path.join(out_dir, name), nl, npx, prf, t0, near, lat_e, lon_e, d,
+                      0 if stripmap else sid, pol, (tag_ppm or {}).get(sid, 0.0))
         info["swaths"][sid] = {"t0": t0, "prf": prf, "near": near, "npx": npx, "nl": nl}
     info["pattern"] = pattern
     return info

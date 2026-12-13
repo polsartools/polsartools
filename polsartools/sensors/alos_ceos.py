@@ -791,11 +791,17 @@ def check_alos_ceos(in_dir, out_json=None, n_cal_lines=2048, verbose=True):
                         f"tags {s['timing']['records_vs_prf_ppm']:+.1f} ppm" for s in rep["swaths"])))
     v.append(("orbit Earth-fixed", rep["orbit"]["frame"].upper().startswith("ECR"), rep["orbit"]["frame"]))
     if any(s["calibration"] for s in rep["swaths"]):
-        hh = [s["calibration"].get("HH", {}).get("sigma0_mean_db_offset0") for s in rep["swaths"]]
-        hv = [s["calibration"].get("HV", {}).get("sigma0_mean_db_offset0") for s in rep["swaths"]]
-        v.append(("calibration offset 0 dB gives plausible L-band sigma0 (HH ~ -15..-5 dB, HV ~ -22..-12 dB)",
-                  None, f"HH {np.round(np.array(hh, float), 1).tolist()} HV {np.round(np.array(hv, float), 1).tolist()}"
-                  " (subtract 32 dB for the stripmap formula)"))
+        off = CAL_OFFSET_DB["scansar" if files["scansar"] else "stripmap"]
+        key = "sigma0_mean_db_offset0" if off == 0 else "sigma0_mean_db_offset-32"
+        rep["calibration_offset_db_default"] = off
+        hh = np.array([s["calibration"].get("HH", {}).get(key, np.nan) for s in rep["swaths"]], float)
+        hv = np.array([s["calibration"].get("HV", {}).get(key, np.nan) for s in rep["swaths"]], float)
+        ok = None
+        if np.isfinite(hh).any():   # scene means: wide bounds (water / urban scenes shift them)
+            ok = bool(np.nanmax(np.abs(hh + 10)) < 8 and (not np.isfinite(hv).any() or np.nanmax(np.abs(hv + 17)) < 8))
+        v.append((f"calibration: {'ScanSAR' if files['scansar'] else 'stripmap'} default offset {off:+.0f} dB gives "
+                  "plausible L-band sigma0 (scene mean HH ~ -18..-2 dB, HV ~ -25..-9 dB)", ok,
+                  f"HH {np.round(hh, 1).tolist()} HV {np.round(hv, 1).tolist()}"))
     rep["verdicts"] = [{"check": a, "ok": b, "detail": c} for a, b, c in v]
     log(f"{rep['platform']} {rep['mode']} {files['scene']}  orbit {rep['orbit']['frame']} "
         f"{rep['orbit']['n']} x {rep['orbit']['interval_s']:g} s")

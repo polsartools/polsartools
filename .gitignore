@@ -1,23 +1,16 @@
-/polsartools/__pycache__/*.pyc
-/polsartools/preprocessing/__pycache__/*.pyc
-/polsartools/preprocess/__pycache__/*.pyc
-/polsartools/geocode/__pycache__/*.pyc
-/polsartools/analysis/__pycache__/*.pyc
-/polsartools/polsar/__pycache__/*.pyc
-/polsartools/polsar/others/__pycache__/*.pyc
-/polsartools/polsar/dxp/__pycache__/*.pyc
-/polsartools/polsar/dcp/__pycache__/*.pyc
-/polsartools/polsar/cp/__pycache__/*.pyc
-/polsartools/polsar/fp/__pycache__/*.pyc
-/polsartools/sensors/__pycache__/*.pyc
-/polsartools/utils/__pycache__/*.pyc
-/tests/__pycache__/*.pyc
-/polsartools/tests/__pycache__/*.pyc
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
 
-/polsartools.egg-info/
+# C extensions / compiled binaries
+*.so
+*.pyd
+
+# Distribution / packaging / build artifacts
 /build/
+/dist/
 /wheelhouse/
 /condapackages/
-/dist/
-/polsartools/*.pyd
-/polsartools/*.so
+*.egg-info/
+.eggs/

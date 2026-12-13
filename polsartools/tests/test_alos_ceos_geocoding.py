@@ -238,3 +238,36 @@ def test_dem_registration_bounded_memory(tmp_path):
     assert "windows" in tiled["method"] and full["method"] == "full grid"
     for rep in (full, tiled):
         assert abs(rep["dx_m"] - sdx * px) < 0.15 * px and abs(rep["dy_m"] + sdy * px) < 0.15 * px
+
+
+@pytest.mark.parametrize("mode", ["FBD", "HBQ"])
+def test_stripmap_fbd_hbq_import_and_geocode(tmp_path, mode):
+    """ALOS-2 stripmap L1.1 (FBD dual-pol, HBQ quad-pol) through harsha's readers: default calibration
+    offset -32 dB, geometry from the hook, pst.geocode over a hill DEM matches the truth."""
+    import polsartools as pst
+    from polsartools.sensors.alos_ceos import check_alos_ceos, find_alos_ceos_files
+    d = str(tmp_path / mode)
+    scene = f"ALOS2999999999-250327-{mode}R1.1__A"
+    pols = ("HH", "HV") if mode == "FBD" else ("HH", "HV", "VH", "VV")
+    make_alos2_scansar(d, swaths=[(0, 732300.0, 320, 2134.770, 0.0, 520)], height=hill, scene=scene,
+                       pols=pols, stripmap=True, cal_offset_db=-32.0)
+    f = find_alos_ceos_files(d)
+    assert not f["scansar"] and list(f["img"]) == [0] and sorted(f["img"][0]) == sorted(pols)
+    rep = check_alos_ceos(d, verbose=False)
+    assert all(v["ok"] for v in rep["verdicts"][:3]) and rep["calibration_offset_db_default"] == -32.0
+    dem = write_dem(str(tmp_path / "dem.tif"), hill)
+    if mode == "FBD":
+        pst.import_alos2_fbd_l11(d, mat="C2", azlks=4, rglks=2)
+        out, band, k = os.path.join(d, "C2"), "C11.tif", 1.0
+    else:
+        pst.import_alos2_hbq_l11(d, mat="T3", azlks=4, rglks=2)
+        out, band, k = os.path.join(d, "T3"), "T11.tif", abs(1 + 0.8 * np.exp(0.2j)) ** 2 / 2
+    meta = pst.read_meta(out)[0]
+    assert meta["geometry_status"] == "full" and meta["calibration"]["offset_db"] == -32.0
+    g = pst.geocode(out, dem=dem, dem_vertical="ellipsoid", spacing=10, refine=False, extras=("lia",),
+                    verbose=False, max_workers=1)
+    a, truth = _truth_on(os.path.join(g["out_dir"], band))
+    m = np.isfinite(a) & (truth > 0.03)
+    assert m.sum() > 2000
+    assert abs(10 * np.log10(a[m].sum() / (k * truth[m].sum()))) < 0.05      # -32 dB offset is right
+    assert np.corrcoef(a[m], k * truth[m])[0, 1] > 0.9                       # and the terrain geometry
