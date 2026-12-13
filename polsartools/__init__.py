@@ -18,6 +18,7 @@ from .sensors.rs2_fp import import_rs2_fp
 from .sensors.isro_asar import import_isro_asar
 # from .sensors.isro_asar_old import isro_asar_old
 from .sensors.risat import import_risat_l11
+from .sensors.risat_meta import read_risat_meta, check_risat_geolocation
 from .sensors.esar import import_esar_gtc
 from .sensors.sentinel1 import import_s1_grd
 from .sensors.biomass import import_biomass_l1a, import_biomass_l1b
@@ -66,7 +67,7 @@ __all__ = [
     'import_rs2_fp',  
     'import_eos04_l1', 'eos04_field_map', 'check_eos04_geolocation',
     'read_ch2_meta', 'check_ch2_geolocation', 'prepare_ch2_dem', 'check_dem_registration', 'fit_geometry_offsets', 'apply_geometry_offsets',
-    'import_risat_l11','import_alos1_l11', 'import_s1_grd',
+    'import_risat_l11', 'read_risat_meta', 'check_risat_geolocation', 'import_alos1_l11', 'import_s1_grd',
     'import_biomass_l1a','import_biomass_l1b', 'read_biomass_meta', 'check_biomass_geolocation',
     'import_alos4_uwd_l11',
     'import_alos4_hbq_l11',
