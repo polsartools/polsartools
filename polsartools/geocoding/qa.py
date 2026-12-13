@@ -131,8 +131,67 @@ def _ground_track(meta, crs_wkt):
     return along, across, vg, float(inc), geom
 
 
+def _read_win(path, win, f, alg=None):
+    ds = gdal.Open(path)
+    x0, y0, w, h = win
+    b = ds.GetRasterBand(1)
+    if f == 1:
+        a = b.ReadAsArray(x0, y0, w, h)
+    else:
+        a = b.ReadAsArray(x0, y0, w, h, buf_xsize=max(1, w // f), buf_ysize=max(1, h // f),
+                          resample_alg=alg if alg is not None else gdal.GRIORA_Average)
+    ds = None
+    return a
+
+
+def _reg_arrays(image, lia_f, mask_f, win, f):
+    """(image in dB, DEM-simulated image in dB) on a window, optionally block-averaged by f."""
+    a = _read_win(image, win, 1 if f == 1 else f)
+    if np.iscomplexobj(a):          # GDAL averages complex values: read the power instead
+        a = np.abs(_read_win(image, win, 1)) ** 2
+        if f > 1:
+            h, w = (a.shape[0] // f) * f, (a.shape[1] // f) * f
+            a = np.nanmean(a[:h, :w].reshape(h // f, f, w // f, f), axis=(1, 3))
+    a = a.astype(np.float32)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        img = np.where(a > 0, 10 * np.log10(a), np.nan).astype(np.float32)
+    lia = _read_win(lia_f, win, f).astype(np.float32)
+    if mask_f and os.path.isfile(mask_f):
+        m = _read_win(mask_f, win, f).astype(np.float32)
+        img = np.where(m == 0, img, np.nan)   # the simulation stays complete (no shared holes)
+    with np.errstate(invalid="ignore"):
+        sim = (10 * np.log10(np.clip(np.cos(np.radians(lia)), 0.02, None))).astype(np.float32)
+    sim[~np.isfinite(lia)] = np.nan
+    n = min(img.shape[0], sim.shape[0]), min(img.shape[1], sim.shape[1])
+    return img[:n[0], :n[1]], sim[:n[0], :n[1]]
+
+
+def _textured_windows(sim_coarse, f, H, W, window, n):
+    """Full-resolution windows (x0, y0, w, h) where the DEM simulation has the most relief texture."""
+    from scipy.ndimage import uniform_filter
+    s = np.where(np.isfinite(sim_coarse), sim_coarse, np.nan)
+    ws = max(2, window // f)
+    v = np.isfinite(s).astype(np.float32)
+    s0 = np.where(np.isfinite(s), s, 0.0)
+    mean = uniform_filter(s0, ws) / np.maximum(uniform_filter(v, ws), 1e-6)
+    var = uniform_filter(s0 * s0, ws) / np.maximum(uniform_filter(v, ws), 1e-6) - mean ** 2
+    frac = uniform_filter(v, ws)
+    score = np.where(frac > 0.9, var, -1.0)
+    out = []
+    for _ in range(n):
+        i = int(np.argmax(score))
+        if score.flat[i] <= 0:
+            break
+        r, c = np.unravel_index(i, score.shape)
+        x0 = int(min(max(0, (c - ws // 2) * f), max(0, W - window)))
+        y0 = int(min(max(0, (r - ws // 2) * f), max(0, H - window)))
+        out.append((x0, y0, min(window, W), min(window, H)))
+        score[max(0, r - ws):r + ws + 1, max(0, c - ws):c + ws + 1] = -1.0
+    return out
+
+
 def check_dem_registration(geo_dir, image=None, max_shift_m=2000.0, sigma_px=3.0, out_json=None,
-                           verbose=True, lut_dir=None):
+                           verbose=True, lut_dir=None, max_pixels=2_000_000, window=1024, n_windows=9):
     """Measure the shift between a geocoded image and the DEM-simulated image.
 
     geo_dir : output folder of ``pst.geocode`` (needs ``local_incidence_angle``; it is
@@ -159,33 +218,48 @@ def check_dem_registration(geo_dir, image=None, max_shift_m=2000.0, sigma_px=3.0
     image = image or _pick_image(geo_dir)
     if not os.path.isabs(image):
         image = os.path.join(geo_dir, image)
-    ds = gdal.Open(image)
-    gt = ds.GetGeoTransform()
-    crs_wkt = ds.GetProjection()
-    a = ds.GetRasterBand(1).ReadAsArray()
-    ds = None
-    a = np.abs(a) ** 2 if np.iscomplexobj(a) else a.astype(float)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        img = np.where(a > 0, 10 * np.log10(a), np.nan)
-    d = gdal.Open(lia_f)
-    lia = d.GetRasterBand(1).ReadAsArray().astype(float)
-    d = None
     mask_f = os.path.join(geo_dir, "layover_shadow_mask.tif")
     if not os.path.isfile(mask_f) and lut_dir:
         mask_f = os.path.join(lut_dir, "layover_shadow_mask.tif")
-    if os.path.isfile(mask_f):
-        md = gdal.Open(mask_f)
-        m = md.GetRasterBand(1).ReadAsArray()
-        md = None
-        img = np.where(m == 0, img, np.nan)   # the simulation stays complete (no shared holes)
-    with np.errstate(invalid="ignore"):
-        sim = 10 * np.log10(np.clip(np.cos(np.radians(lia)), 0.02, None))
-    sim[~np.isfinite(lia)] = np.nan
+    ds = gdal.Open(image)
+    gt = ds.GetGeoTransform()
+    crs_wkt = ds.GetProjection()
+    H, W = ds.RasterYSize, ds.RasterXSize
+    ds = None
     px = abs(gt[1])
-    dx, dy, ratio = estimate_shift(img, sim, max_shift_px=max_shift_m / px, sigma=sigma_px)
+    # bounded memory: the phase correlation pads to 2H x 2W complex (16 bytes/pixel, several arrays),
+    # i.e. ~25 GB for an 80 Mpixel ScanSAR sub-swath. Large grids are matched on a block-averaged
+    # copy (<= max_pixels) first, then refined at full resolution in a few textured windows.
+    f1 = int(np.ceil(np.sqrt(H * W / float(max_pixels)))) if H * W > max_pixels else 1
+    img, sim = _reg_arrays(image, lia_f, mask_f, (0, 0, W, H), f1)
+    dx, dy, ratio = estimate_shift(img, sim, max_shift_px=max_shift_m / (px * f1), sigma=sigma_px)
+    dx, dy = dx * f1, dy * f1
+    method = "full grid" if f1 == 1 else f"block-averaged x{f1}"
+    if f1 > 1:
+        wins = _textured_windows(sim, f1, H, W, window, n_windows)
+        r = int(np.ceil(np.hypot(dx, dy) + 2 * f1 + 4))
+        res = []
+        for (c0, r0, w, h) in wins:
+            m = r + 2
+            x0, y0 = max(0, c0 - m), max(0, r0 - m)
+            x1, y1 = min(W, c0 + w + m), min(H, r0 + h + m)
+            iw, sw = _reg_arrays(image, lia_f, mask_f, (x0, y0, x1 - x0, y1 - y0), 1)
+            if np.isfinite(iw).mean() < 0.3 or np.isfinite(sw).mean() < 0.3:
+                continue
+            try:
+                ex, ey, er = estimate_shift(iw, sw, max_shift_px=r, sigma=sigma_px)
+            except Exception:
+                continue
+            if er > 1.5 and np.hypot(ex - dx, ey - dy) <= r:
+                res.append((ex, ey, er))
+        if len(res) >= 2:
+            R = np.array(res)
+            dx, dy = float(np.median(R[:, 0])), float(np.median(R[:, 1]))
+            ratio = float(np.median(R[:, 2]))
+            method += f", refined in {len(res)} full-resolution windows of {window} px"
     dx_m, dy_m = dx * gt[1], dy * gt[5]           # map x east, map y north
     rep = {"image": os.path.basename(image), "pixel_m": px, "dx_m": dx_m, "dy_m": dy_m,
-           "shift_m": float(np.hypot(dx_m, dy_m)), "peak_ratio": ratio}
+           "shift_m": float(np.hypot(dx_m, dy_m)), "peak_ratio": ratio, "method": method}
     meta, _ = read_meta(geo_dir)
     if meta and meta.get("orbit") and meta.get("radar_grid"):
         along, across, vg, inc, geom = _ground_track(meta, crs_wkt)
@@ -286,6 +360,9 @@ def fit_geometry_offsets(in_dir, dem, image=None, spacing="auto", n_iter=3, max_
         s1, _, _ = run(dt_tot + h_t, dr_tot, "dt")
         s2, _, _ = run(dt_tot, dr_tot + h_r, "dr")
         J = np.column_stack([(s1 - s0) / h_t, (s2 - s0) / h_r])
+        if not np.all(np.isfinite(J)) or abs(np.linalg.det(J)) < 1e-12 * max(np.abs(J).max(), 1e-30) ** 2:
+            log("the image/DEM shift does not respond to timing or range offsets: stopping the fit")
+            break
         step = np.linalg.solve(J, -s0)
         dt_tot += float(step[0])
         dr_tot += float(step[1])

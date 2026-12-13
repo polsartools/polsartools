@@ -7,6 +7,16 @@ from polsartools.utils.utils import time_it, mlook_arr
 # from polsartools.utils.io_utils import write_T3, write_C3
 from polsartools.preprocess.convert_S2 import convert_S
 gdal.UseExceptions()
+
+
+def _alos_geometry(in_dir, out_dir, mat, azlks, rglks, swath, step):
+    """Write polsartools.json (orbit + radar timing from LED/IMG) next to the outputs, so that
+    pst.geocode can terrain-correct them (and pst.geocode_mosaic can merge ScanSAR sub-swaths).
+    For full ScanSAR scenes prefer import_alos_scansar_l11: it streams all sub-swaths in parallel."""
+    from polsartools.sensors.alos_ceos import write_alos_ceos_meta
+    write_alos_ceos_meta(in_dir, out_dir, azlks, rglks, swath=swath, step=step,
+                         single_look=mat in ('S2', 'Sxy'))
+
 def read_bin(file):
     ds = gdal.Open(file)
     band = ds.GetRasterBand(1)
@@ -216,6 +226,8 @@ def import_alos2_fbd_l11(in_dir,mat='C2', azlks=3,rglks=2,
             except Exception as e:
                 print(f"Warning: Could not delete temporary directory {temp_dir}: {e}")
 
+    _alos_geometry(in_dir, final_out_dir, mat, azlks, rglks, None, 'import_alos2_fbd_l11')
+
 #################################################################################################
 
 @time_it    
@@ -352,6 +364,8 @@ def import_alos2_hbq_l11(in_dir,mat='T3', azlks=8,rglks=4,
             except Exception as e:
                 print(f"Warning: Could not delete temporary directory {temp_dir}: {e}")
 
+    _alos_geometry(in_dir, final_out_dir, mat, azlks, rglks, None, 'import_alos2_hbq_l11')
+
 @time_it    
 def import_alos2_wbd_l11(in_dir,mat='C2', azlks=25,rglks=5, swath=1,
                  fmt='tif', cog=False,ovr = [2, 4, 8, 16],comp=False,
@@ -482,3 +496,6 @@ def import_alos2_wbd_l11(in_dir,mat='C2', azlks=25,rglks=5, swath=1,
                 shutil.rmtree(temp_dir)
             except Exception as e:
                 print(f"Warning: Could not delete temporary directory {temp_dir}: {e}")
+
+    _alos_geometry(in_dir, final_out_dir, mat, azlks, rglks, swath, 'import_alos2_wbd_l11')
+
