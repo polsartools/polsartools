@@ -338,7 +338,15 @@ def read_alos_ceos_meta(in_dir, swath=None, pol=None, files=None, cal_offset_db=
 
     near_int = p0["slant_range_first_m"]
     near_win = p0["window_ns"] * 1e-9 * C / 2
-    near = near_win if p0["window_ns"] > 0 and abs(near_win - near_int) < 1.5 else near_int
+    # integer "slant range to first sample": metres on PALSAR-1/2, centimetres on PALSAR-3 (ALOS-4)
+    near_int_m = near_int / 100.0 if near_int > 5e6 else near_int
+    if p0["window_ns"] > 0 and 1e5 < near_win < 5e6:
+        near = near_win
+        if abs(near_win - near_int_m) > 1.5:
+            notes.append(f"CHECK: slant range from the window position {near_win:.2f} m differs from the "
+                         f"integer field {near_int_m:.2f} m; using the window position")
+    else:
+        near = near_int_m
     fs = led["range_sampling_rate_hz"]
     dr = C / (2 * fs) if fs > 0 else led["pixel_spacing_m"]
     nl, npx = desc["n_lines"], desc["n_pixels"]

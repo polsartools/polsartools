@@ -21,7 +21,7 @@ from .sensors.risat import import_risat_l11
 from .sensors.esar import import_esar_gtc
 from .sensors.sentinel1 import import_s1_grd
 from .sensors.biomass import import_biomass_l1a, import_biomass_l1b
-from .sensors.alos4 import import_alos4_uwd_l11
+from .sensors.alos4 import import_alos4_uwd_l11, import_alos4_hbq_l11
 from .sensors.nisar_product_info import nisar_product_info
 from .sensors.nisar_h5_tif import nisar_h5_tif
 from .sensors.eos04 import import_eos04_l1
@@ -69,6 +69,7 @@ __all__ = [
     'import_risat_l11','import_alos1_l11', 'import_s1_grd',
     'import_biomass_l1a','import_biomass_l1b', 'read_biomass_meta', 'check_biomass_geolocation',
     'import_alos4_uwd_l11',
+    'import_alos4_hbq_l11',
     'import_alos_scansar_l11', 'check_alos_ceos', 'read_alos_ceos_meta', 'geocode_mosaic',
     #
     'signature_fp','pauli_rgb','rgb_dp','plot_h_alpha_fp','plot_h_a_alpha_fp','cluster_h_alpha_fp',

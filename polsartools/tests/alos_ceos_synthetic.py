@@ -129,8 +129,8 @@ def write_leader(path, t_sv, sv):
             f.write(bytes(r))
 
 
-def write_img(path, nl, npx, prf, t0, near, lat, lon, data, swath, pol, tag_ppm=0.0):
-    prefix = 544
+def write_img(path, nl, npx, prf, t0, near, lat, lon, data, swath, pol, tag_ppm=0.0, prefix=544, range_cm=False):
+    """prefix 544 (PALSAR-2) or 800 (PALSAR-3); range_cm: integer slant range in cm (PALSAR-3)."""
     reclen = prefix + 8 * npx
     fd = _rec(1, 50, 192, 18, 18, 720)
     _put(fd, 17, 28, "CEOS-SAR", right=False)
@@ -164,7 +164,8 @@ def write_img(path, nl, npx, prf, t0, near, lat, lon, data, swath, pol, tag_ppm=
             struct.pack_into(">hh", p, 52, tx, rx)
             struct.pack_into(">ii", p, 56, int(round(prf * 1000)), swath)
             struct.pack_into(">q", p, 84, us)
-            struct.pack_into(">ii", p, 116, int(near), int(round(near / (C / 2) * 1e9)))
+            struct.pack_into(">ii", p, 116, int(round(near * 100)) if range_cm else int(near),
+                             int(round(near / (C / 2) * 1e9)))
             mid = (npx - 1) // 2
             for j, c in enumerate((0, mid, npx - 1)):
                 struct.pack_into(">i", p, 192 + 4 * j, int(round(lat[k, c] * 1e6)))
@@ -203,7 +204,7 @@ def write_dem(path, fn, bounds=(LON_C - 0.15, LAT_C - 0.02, LON_C + 0.15, LAT_C 
 
 
 def make_alos2_scansar(out_dir, swaths=SWATHS, gains_db=None, zero_lines=None, height=0.0, tag_ppm=None,
-                       scene=SCENE, pols=("HH", "HV"), stripmap=False, cal_offset_db=0.0):
+                       scene=SCENE, pols=("HH", "HV"), stripmap=False, cal_offset_db=0.0, alos4=False):
     """Write the product; returns dict with the truth function and the per-swath geometry.
 
     height: constant ellipsoidal height, or a callable (lat, lon) -> height (terrain).
@@ -250,7 +251,8 @@ def make_alos2_scansar(out_dir, swaths=SWATHS, gains_db=None, zero_lines=None, h
                 d[z] = 0
             name = f"IMG-{pol}-{scene}" + ("" if stripmap else f"-F{sid}")
             write_img(os.path.join(out_dir, name), nl, npx, prf, t0, near, lat_e, lon_e, d,
-                      0 if stripmap else sid, pol, (tag_ppm or {}).get(sid, 0.0))
+                      0 if stripmap else sid, pol, (tag_ppm or {}).get(sid, 0.0),
+                      prefix=800 if alos4 else 544, range_cm=alos4)
         info["swaths"][sid] = {"t0": t0, "prf": prf, "near": near, "npx": npx, "nl": nl}
     info["pattern"] = pattern
     return info

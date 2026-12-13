@@ -10,6 +10,20 @@ from polsartools.preprocess.convert_S2 import convert_S
 gdal.UseExceptions()
 
 
+def _img(in_dir, pol):
+    f = sorted(glob.glob(os.path.join(in_dir, f'IMG-{pol}-*')))
+    if not f:
+        raise FileNotFoundError(f"IMG-{pol}-* not found in {in_dir}")
+    return f[0]
+
+
+def _alos4_geometry(in_dir, out_dir, mat, azlks, rglks, step):
+    """polsartools.json (orbit + zero-Doppler timing from LED/IMG) next to the outputs, for pst.geocode."""
+    from polsartools.sensors.alos_ceos import write_alos_ceos_meta
+    write_alos_ceos_meta(in_dir, out_dir, azlks, rglks, swath=None, step=step,
+                         single_look=mat in ('S2', 'Sxy'))
+
+
 def load_a4(input_file, output_file, calfac_linear,mat=None,
             driver='GTiff', 
             cog=False, ovr=[2, 4, 8, 16], comp=False,
@@ -22,7 +36,8 @@ def load_a4(input_file, output_file, calfac_linear,mat=None,
         fp.seek(248)
         npixel = int(fp.read(8))
         
-        prefix_len = 800 
+        fp.seek(276)
+        prefix_len = int(fp.read(4))     # 800 on PALSAR-3 (descriptor bytes 277-280)
         nrec_bytes = prefix_len + (npixel * 8)
         row_width_floats = nrec_bytes // 4
         pixel_start_idx = prefix_len // 4
@@ -78,7 +93,8 @@ def load_a4(input_file, output_file, calfac_linear,mat=None,
             # real = pixel_data[:, ::2]
             # imag = pixel_data[:, 1::2]
             
-            slc = (pixel_data[:, ::2] + 1j*pixel_data[:, 1::2]).astype(np.float64)* calfac_linear
+            # keep the phase: casting the complex block to float64 dropped the imaginary part
+            slc = (pixel_data[:, ::2] + 1j * pixel_data[:, 1::2]).astype(np.complex64) * np.float32(calfac_linear)
             # Logic: abs(complex) * calfac = sqrt(re^2 + im^2) * calfac
             # We do this in one step to save memory
             # mag_block = np.sqrt(real**2 + imag**2).astype(np.float32) * calfac_linear
@@ -246,11 +262,12 @@ def import_alos4_uwd_l11(in_dir,mat='C2', azlks=25,rglks=5,
         base_out_dir = temp_dir
         
 
-    hh_file = glob.glob(os.path.join(in_dir,f'IMG-HH-*')) [0]
+    hh_file = _img(in_dir, 'HH')
 
-    hv_file = glob.glob(os.path.join(in_dir,f'IMG-HV-*')) [0]
+    hv_file = _img(in_dir, 'HV')
 
-    calfac_linear = np.sqrt(10 ** ((cf_dB) / 10))
+    # sigma0 = |DN|^2 * 10^((CF - 32)/10), as PALSAR-2 stripmap L1.1 (CF = -83 in the summary file)
+    calfac_linear = np.sqrt(10 ** ((cf_dB - 32) / 10))
     load_a4(hh_file, os.path.join(base_out_dir, f's11.{ext}'), 
                 calfac_linear, mat=mat, driver=driver, cog=cog, ovr=ovr, comp=comp,
                 block_size=1000)
@@ -270,3 +287,56 @@ def import_alos4_uwd_l11(in_dir,mat='C2', azlks=25,rglks=5,
                 shutil.rmtree(temp_dir)
             except Exception as e:
                 print(f"Warning: Could not delete temporary directory {temp_dir}: {e}")
+
+    _alos4_geometry(in_dir, final_out_dir, mat, azlks, rglks, 'import_alos4_uwd_l11')
+
+
+@time_it
+def import_alos4_hbq_l11(in_dir, mat='T3', azlks=6, rglks=3,
+                         fmt='tif', cog=False, ovr=[2, 4, 8, 16], comp=False,
+                         out_dir=None, recip=False, cf_dB=-83):
+    """
+    ALOS-4 PALSAR-3 quad-pol stripmap (HBQ) Level 1.1 CEOS -> S2 / T3 / C3 / T4 / C4 ... (as
+    import_alos2_hbq_l11), streamed block by block, with polsartools.json for pst.geocode.
+
+    Parameters as import_alos2_hbq_l11. sigma0 = |DN|^2 * 10^((cf_dB - 32)/10).
+    s11 = HH, s12 = HV, s21 = VH, s22 = VV (JAXA file names; recip=True averages HV and VH).
+    """
+    valid_full_pol = ['S2', 'C4', 'C3', 'T4', 'T3', 'C2HX', 'C2VX', 'C2HV', 'T2HV']
+    if mat not in valid_full_pol:
+        raise ValueError(f"Invalid matrix type '{mat}'. Supported types are: {sorted(valid_full_pol)}")
+    ext = 'bin' if fmt == 'bin' else 'tif'
+    driver = 'ENVI' if fmt == 'bin' else None
+    final_out_dir = os.path.join(out_dir if out_dir is not None else in_dir, mat)
+    os.makedirs(final_out_dir, exist_ok=True)
+    temp_dir = None
+    if mat == 'S2':
+        base_out_dir = final_out_dir
+    else:
+        temp_dir = tempfile.mkdtemp(prefix='temp_S2_')
+        base_out_dir = temp_dir
+    calfac_linear = np.sqrt(10 ** ((cf_dB - 32) / 10))
+    names = {'HH': 's11', 'HV': 's12', 'VH': 's21', 'VV': 's22'}
+    for pol, n in names.items():
+        load_a4(_img(in_dir, pol), os.path.join(base_out_dir, f'{n}.{ext}'), calfac_linear, mat=mat,
+                driver=driver, cog=cog, ovr=ovr, comp=comp, block_size=1000)
+    if recip:
+        _average_cross_pol(os.path.join(base_out_dir, f's12.{ext}'), os.path.join(base_out_dir, f's21.{ext}'))
+    if mat != 'S2':
+        convert_S(base_out_dir, mat=mat, azlks=azlks, rglks=rglks, cf=1,
+                  fmt=fmt, out_dir=final_out_dir, cog=cog, ovr=ovr, comp=comp)
+        if temp_dir:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+    _alos4_geometry(in_dir, final_out_dir, mat, azlks, rglks, 'import_alos4_hbq_l11')
+
+
+def _average_cross_pol(f12, f21, block=2000):
+    """s12 = s21 = (HV + VH) / 2, in place, block by block."""
+    a, b = gdal.Open(f12, gdal.GA_Update), gdal.Open(f21, gdal.GA_Update)
+    b1, b2 = a.GetRasterBand(1), b.GetRasterBand(1)
+    for y in range(0, a.RasterYSize, block):
+        h = min(block, a.RasterYSize - y)
+        m = 0.5 * (b1.ReadAsArray(0, y, a.RasterXSize, h) + b2.ReadAsArray(0, y, a.RasterXSize, h))
+        b1.WriteArray(m, 0, y)
+        b2.WriteArray(m, 0, y)
+    a = b = None

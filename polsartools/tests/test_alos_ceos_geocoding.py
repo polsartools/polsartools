@@ -271,3 +271,37 @@ def test_stripmap_fbd_hbq_import_and_geocode(tmp_path, mode):
     assert m.sum() > 2000
     assert abs(10 * np.log10(a[m].sum() / (k * truth[m].sum()))) < 0.05      # -32 dB offset is right
     assert np.corrcoef(a[m], k * truth[m])[0, 1] > 0.9                       # and the terrain geometry
+
+
+@pytest.mark.parametrize("mode", ["UWD", "HBQ"])
+def test_alos4_uwd_hbq_import_and_geocode(tmp_path, mode):
+    """ALOS-4 PALSAR-3 L1.1: 800-byte prefix, slant range to first sample in cm. harsha's readers
+    (streamed, phase kept, CF - 32) + hook -> pst.geocode over a hill DEM matches the truth."""
+    import polsartools as pst
+    from polsartools.sensors.alos_ceos import read_alos_ceos_meta
+    d = str(tmp_path / mode)
+    scene = f"ALOS49999999920250307{'UWD-RD0109' if mode == 'UWD' else 'HBQPRD0606'}-1.1__-"
+    pols = ("HH", "HV") if mode == "UWD" else ("HH", "HV", "VH", "VV")
+    make_alos2_scansar(d, swaths=[(0, 732300.0, 320, 2578.535, 0.0, 520)], height=hill, scene=scene,
+                       pols=pols, stripmap=True, cal_offset_db=-32.0, alos4=True)
+    meta, _ = read_alos_ceos_meta(d)
+    assert abs(meta["radar_grid"]["near_range"] - 732300.0) < 0.1 and not meta["source"]["notes"]
+    dem = write_dem(str(tmp_path / "dem.tif"), hill)
+    if mode == "UWD":
+        pst.import_alos4_uwd_l11(d, mat="C2", azlks=4, rglks=2)
+        out = os.path.join(d, "C2")
+        bands = {"C11.tif": 1.0, "C22.tif": 0.09}
+    else:
+        pst.import_alos4_hbq_l11(d, mat="T3", azlks=4, rglks=2)
+        out = os.path.join(d, "T3")
+        bands = {"T11.tif": abs(1 + 0.8 * np.exp(0.2j)) ** 2 / 2, "T22.tif": abs(1 - 0.8 * np.exp(0.2j)) ** 2 / 2}
+    meta = pst.read_meta(out)[0]
+    assert meta["geometry_status"] == "full" and meta["calibration"]["offset_db"] == -32.0
+    g = pst.geocode(out, dem=dem, dem_vertical="ellipsoid", spacing=10, refine=False, extras=(),
+                    verbose=False, max_workers=1)
+    for band, k in bands.items():     # C22 / T22 also test that the phase is kept (T22 = |HH - VV|^2 / 2)
+        a, truth = _truth_on(os.path.join(g["out_dir"], band))
+        m = np.isfinite(a) & (truth > 0.03)
+        assert m.sum() > 2000
+        assert abs(10 * np.log10(a[m].sum() / (k * truth[m].sum()))) < 0.05, band
+        assert np.corrcoef(a[m], k * truth[m])[0, 1] > 0.9, band
